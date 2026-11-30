@@ -372,7 +372,7 @@ body::after{
 #auth.auth{
   position:relative!important;
   isolation:isolate;
-  overflow:hidden;
+  overflow:visible;
   background:
     radial-gradient(ellipse at 12% 8%,rgba(42,139,78,.42),transparent 38%),
     radial-gradient(ellipse at 88% 88%,rgba(177,49,65,.34),transparent 42%),
