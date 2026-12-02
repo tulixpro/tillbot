@@ -574,3 +574,7 @@ body::before{display:block!important}
  .christmasCountdownTimer span{font-size:9px;letter-spacing:.4px}
 }
 @media(prefers-reduced-motion:reduce){.christmasCountdownOpen{transition:none}}
+
+
+/* Fix: keep the full authentication page reachable on short/mobile viewports. */
+#auth.auth{align-content:start!important;}
