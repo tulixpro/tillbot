@@ -116,7 +116,7 @@ async function refreshStatusPanel() {
     const data=await statusRes.json().catch(()=>({})), notices=await noticeRes.json().catch(()=>({}));
     status=statusRes.ok&&data.online?"🟢 Online":"🔴 Offline / eingeschränkt"; notice=notices.notice||notices.announcement||"Keine aktuelle Störungsmeldung."; if(notices.category==="maintenance")status="🟠 Wartungsmodus";
   } catch {}
-  const embed=new EmbedBuilder().setColor(status.startsWith("🟢")?0x2ecc71:0xe74c3c).setTitle("📡 TILLBOT – Live-Status")
+  const embed=new EmbedBuilder().setColor(status.startsWith("🟢")?0x2ecc71:status.startsWith("🟠")?0xf1c40f:0xe74c3c).setTitle("📡 TILLBOT – Live-Status")
     .setDescription("**Backend:** "+status+"\n**Aktuelle Meldung:** "+String(notice).slice(0,900)).setFooter({text:"TILLBOT Live-Status • Automatisch aktualisiert"});
   await upsertPinnedPanel(channelId,"TILLBOT Live-Status • Automatisch aktualisiert",{embeds:[embed]});
 }
