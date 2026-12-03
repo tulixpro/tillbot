@@ -321,7 +321,7 @@ app.post("/api/admin/premium-codes",auth,admin,rateLimit({windowMs:60*60_000,lim
   const days=Number(req.body?.days);
   if(!Number.isInteger(days)||days<1||days>3650)return res.status(400).json({error:"Die Laufzeit muss zwischen 1 und 3650 Tagen liegen."});
   const code=crypto.randomBytes(9).toString("hex").toUpperCase();
-  const validForDays=Math.max(1,Math.min(3650,Number(req.body?.validForDays)||90));
+  const validForDays=Number(req.body?.validForDays??90);if(!Number.isInteger(validForDays)||validForDays<1||validForDays>3650)return res.status(400).json({error:"Die Code-Gültigkeit muss zwischen 1 und 3650 Tagen liegen."});
   await pool.query("INSERT INTO premium_codes(code_hash,duration_days,expires_at,created_by) VALUES($1,$2,NOW()+($3 * INTERVAL '1 day'),$4)",[premiumCodeHash(code),days,validForDays,req.user.id]);
   res.status(201).set("Cache-Control","no-store").json({ok:true,code,durationDays:days,validForDays,message:"Code wird nur jetzt vollständig angezeigt. Bitte sicher weitergeben."});
 });
