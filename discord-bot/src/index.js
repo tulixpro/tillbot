@@ -53,6 +53,7 @@ async function inspectSpam(message) {
 }
 client.on("messageCreate", message => { inspectSpam(message).catch(error=>console.error("Anti-spam check failed:",error.message)); });
 client.on("messageCreate", message => { answerTicketMessage(message).catch(error=>console.error("Ticket AI failed:",error.message)); });
+const startedAt = Date.now();
 const selectedModels = new Map(), requestTimes = new Map();
 
 const ticketTopics = [
@@ -167,6 +168,7 @@ const commands = [
   new SlashCommandBuilder().setName("status").setDescription("Prüft den öffentlichen TILLBOT-Status"),
   new SlashCommandBuilder().setName("help").setDescription("Zeigt die TILLBOT-Bot-Befehle"),
   new SlashCommandBuilder().setName("links").setDescription("Zeigt die offiziellen TILLBOT-Links"),
+  new SlashCommandBuilder().setName("uptime").setDescription("Zeigt, wie lange TILLBOT schon online ist"),
   new SlashCommandBuilder().setName("announce").setDescription("Sendet eine TILLBOT-Ankündigung (nur Admins)")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
     .addStringOption(o => o.setName("nachricht").setDescription("Ankündigungstext").setRequired(true).setMaxLength(1500)),
@@ -532,6 +534,16 @@ client.on("interactionCreate", async interaction => {
     if (interaction.commandName === "status") return await statusCommand(interaction);
     if (interaction.commandName === "help") return interaction.reply({ content: "**🤖 TILLBOT – Befehle**\n**KI:** /ask, /model\n**Support:** /report, /close, /add, Ticket-Auswahlmenü\n**Info:** /help, /ping, /status, /serverinfo, /userinfo, /avatar\n**Spaß:** /coinflip, /roll, /eightball\n**Community:** /poll, /suggest\n**Moderation:** /timeout, /clear\n**Admin:** /announce, /role-create, /role-edit, /role-add, /role-remove, /channel-create, /channel-lock, /welcome-test\nModerations- und Ticket-Verwaltungsbefehle benötigen passende Serverrechte.", flags: MessageFlags.Ephemeral });
     if (["ping","coinflip","roll","eightball","serverinfo","userinfo","avatar","poll","suggest","close","add","timeout","clear","role-create","role-edit","role-add","role-remove","channel-create","channel-lock","welcome-test","ticket-panel","status-panel"].includes(interaction.commandName)) return await handleExtraCommand(interaction);
+    if (interaction.commandName === "uptime") {
+      const seconds = Math.floor((Date.now() - startedAt) / 1000);
+      const days = Math.floor(seconds / 86400), hours = Math.floor(seconds % 86400 / 3600), minutes = Math.floor(seconds % 3600 / 60), secs = seconds % 60;
+      const parts = [];
+      if (days) parts.push(days + " Tage");
+      if (hours) parts.push(hours + " Std.");
+      if (minutes) parts.push(minutes + " Min.");
+      parts.push(secs + " Sek.");
+      return interaction.reply({ content: "🟢 **TILLBOT ist online**\nLaufzeit seit dem letzten Start: **" + parts.join(", ") + "**\nPing: **" + Math.max(0, Math.round(client.ws.ping)) + " ms**", flags: MessageFlags.Ephemeral });
+    }
     if (interaction.commandName === "links") return interaction.reply({ content: "**TILLBOT – offizielle Links**\n🌐 Website: https://tulixpro.github.io/tillbot/\n💬 Discord: https://discord.gg/hA2d935ua\n📘 Tutorial: https://tulixpro.github.io/tillbot/tutorial.html", flags: MessageFlags.Ephemeral });
     if (interaction.commandName === "announce") {
       if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild))
