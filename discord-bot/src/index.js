@@ -139,7 +139,7 @@ async function publishLatestAnnouncements() {
 }
 function containsLikelySecret(value) {
   const text=String(value||"");
-  return /(?:gsk_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|Bearer\\s+[A-Za-z0-9._-]{16,}|mfa\\.[A-Za-z0-9_-]{30,}|[A-Za-z0-9_-]{23,}\\.[A-Za-z0-9_-]{6,}\\.[A-Za-z0-9_-]{20,})/i.test(text);
+  return /(?:gsk_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|Bearer\s+[A-Za-z0-9._-]{16,}|mfa\.[A-Za-z0-9_-]{30,}|[A-Za-z0-9_-]{23,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{20,})/i.test(text);
 }
 async function answerTicketMessage(message) {
   if(!message.guild||message.author.bot||message.channel.type!==ChannelType.GuildText)return;
