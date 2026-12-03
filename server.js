@@ -330,7 +330,7 @@ app.put("/api/admin/users/:id/premium",auth,admin,async(req,res)=>{
   if(!Number.isSafeInteger(id)||id<1||!Number.isInteger(days)||days<0||days>3650)return res.status(400).json({error:"Ungültige Benutzer-ID oder Laufzeit (0–3650 Tage)."});
   const result=days===0
     ?await pool.query("UPDATE users SET premium_active=TRUE,premium_until=NULL WHERE id=$1 RETURNING id,username,premium_active,premium_until",[id])
-    :await pool.query("UPDATE users SET premium_active=TRUE,premium_until=GREATEST(COALESCE(premium_until,NOW()),NOW())+($2 * INTERVAL '1 day') WHERE id=$1 RETURNING id,username,premium_active,premium_until",[id,days]);
+    :await pool.query("UPDATE users SET premium_active=TRUE,premium_until=CASE WHEN premium_active=TRUE AND premium_until IS NULL THEN NULL ELSE GREATEST(COALESCE(premium_until,NOW()),NOW())+($2 * INTERVAL '1 day') END WHERE id=$1 RETURNING id,username,premium_active,premium_until",[id,days]);
   if(!result.rows[0])return res.status(404).json({error:"Benutzer nicht gefunden."});
   res.set("Cache-Control","no-store").json({user:result.rows[0]});
 });
