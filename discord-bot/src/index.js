@@ -24,6 +24,7 @@ const commands = [
     .addStringOption(o => o.setName("titel").setDescription("Kurzer Problemtitel").setRequired(true).setMaxLength(100))
     .addStringOption(o => o.setName("beschreibung").setDescription("Was ist passiert? Keine Passwörter oder privaten Daten.").setRequired(true).setMaxLength(1500)),
   new SlashCommandBuilder().setName("status").setDescription("Prüft den öffentlichen TILLBOT-Status"),
+  new SlashCommandBuilder().setName("help").setDescription("Zeigt die TILLBOT-Bot-Befehle"),
   new SlashCommandBuilder().setName("announce").setDescription("Sendet eine TILLBOT-Ankündigung (nur Admins)")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addStringOption(o => o.setName("nachricht").setDescription("Ankündigungstext").setRequired(true).setMaxLength(1500))
@@ -87,12 +88,10 @@ async function reportCommand(interaction) {
     let staffMention = "";
     if (roleId && interaction.guild) {
       const role = await interaction.guild.roles.fetch(roleId).catch(() => null);
-      if (role) {
-        const members = await interaction.guild.members.fetch();
-        for (const member of members.values()) if (member.roles.cache.has(role.id)) await thread.members.add(member.id).catch(() => {});
-        staffMention = role.toString() + " ";
-      }
+      if (role) staffMention = role.toString() + " ";
     }
+    const staffIds = (process.env.SUPPORT_USER_IDS || "").split(",").map(value => value.trim()).filter(Boolean);
+    for (const staffId of staffIds) await thread.members.add(staffId).catch(() => {});
     await thread.send({ content: staffMention + "**Neues TILLBOT-Support-Ticket**\n**Von:** " + interaction.user.toString() +
       "\n**Problem:** " + interaction.options.getString("beschreibung", true) +
       "\n\nBitte keine Passwörter, API-Schlüssel oder privaten Daten posten.",
@@ -136,6 +135,7 @@ client.on("interactionCreate", async interaction => {
     }
     if (interaction.commandName === "report") return await reportCommand(interaction);
     if (interaction.commandName === "status") return await statusCommand(interaction);
+    if (interaction.commandName === "help") return interaction.reply({ content: "**TILLBOT-Befehle**\n/ask – KI ausprobieren\n/model – Modell wählen\n/report – Fehler melden und privates Ticket öffnen\n/status – Wartungsstatus prüfen\n/announce – Admin-Ankündigung senden", ephemeral: true });
     if (interaction.commandName === "announce") {
       if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild))
         return interaction.reply({ content: "Nur Server-Administratoren dürfen Ankündigungen senden.", ephemeral: true });
