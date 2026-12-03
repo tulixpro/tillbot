@@ -2961,3 +2961,16 @@ html.tb-lite-mode .performanceModeBtn{border-color:#65c7a6!important;color:#b8f5
 .adminUserRow{flex-wrap:wrap}
 .adminUserRow>button{margin-left:auto}
 @media(max-width:520px){.premiumRedeemRow{flex-direction:column}.premiumAdminGrid{grid-template-columns:1fr}.premiumCreatedCode strong{font-size:14px}}
+
+
+/* TILLBOT notice: floating, non-blocking and short-lived */
+.systemNotice{position:fixed!important;top:max(12px,env(safe-area-inset-top))!important;left:50%!important;right:auto!important;transform:translateX(-50%);width:min( min(720px, calc(100vw - 28px)), 720px);max-width:calc(100vw - 28px);z-index:1000!important;justify-content:flex-start!important;border:1px solid #67e8f955!important;border-radius:14px!important;padding:12px 16px!important;box-shadow:0 16px 48px #02071370!important;animation:tbNoticeIn .2s ease-out both}
+.systemNotice #systemNoticeText{min-width:0;overflow-wrap:anywhere}
+.systemNotice #dismissNotice{flex:0 0 34px;width:34px;height:34px;margin-left:auto;border:1px solid #ffffff25;border-radius:10px;background:#ffffff10;color:inherit;font-size:21px;line-height:1;cursor:pointer}
+.systemNotice.hidden{display:none!important}
+@keyframes tbNoticeIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+.sidebarScrim{display:none;position:fixed;inset:0;z-index:38;border:0;background:#02071388;backdrop-filter:blur(2px);cursor:pointer}
+.sidebarScrim.visible{display:block}
+#sidebar{z-index:40}
+@media(max-width:820px){#sidebar{z-index:40}.sidebarScrim.visible{display:block}#menu{position:relative;z-index:41;touch-action:manipulation}}
+@media(prefers-reduced-motion:reduce){.systemNotice{animation:none!important}}
