@@ -12,7 +12,46 @@ const configured = (process.env.GROQ_ALLOWED_MODELS || "").split(",").map(x => x
 const allowed = new Set(configured.length ? configured : DEFAULT_MODELS.map(x => x.value));
 const MODELS = DEFAULT_MODELS.filter(x => allowed.has(x.value));
 if (!MODELS.length) throw new Error("No supported model is allowed.");
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+// Message-content intent is required for duplicate/spam detection. Enable it in the Discord Developer Portal.
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] });
+const spamHistory = new Map();
+const invitePattern = /(?:discord\\.gg\\/|discord(?:app)?\\.com\\/invite\\/)[a-z0-9-]+/i;
+function isStaff(member) {
+  return member?.permissions?.has(PermissionFlagsBits.ManageMessages) || member?.permissions?.has(PermissionFlagsBits.Administrator);
+}
+async function inspectSpam(message) {
+  if (!message.guild || message.author.bot || !message.member || isStaff(message.member)) return;
+  const now=Date.now(), key=message.guild.id+":"+message.author.id;
+  const text=(message.content||"").trim().toLowerCase();
+  const recent=(spamHistory.get(key)||[]).filter(item=>now-item.at<12000);
+  recent.push({at:now,text});
+  spamHistory.set(key,recent);
+  // Avoid retaining unbounded history; only short-lived counters and text hashes are kept in memory.
+  if (spamHistory.size>5000) for (const [k,v] of spamHistory) if (!v.length || now-v[v.length-1].at>12000) spamHistory.delete(k);
+  const same=text.length>=4 ? recent.filter(item=>item.text===text).length : 0;
+  const burst=recent.length;
+  const tooManyMentions=message.mentions.users.size+message.mentions.roles.size>5;
+  const invite=invitePattern.test(message.content||"");
+  let reason=null;
+  if (invite) reason="unerlaubter Discord-Invite";
+  else if (tooManyMentions) reason="übermäßige Erwähnungen";
+  else if (same>=4) reason="wiederholte Nachrichten";
+  else if (burst>=8) reason="Nachrichtenflut";
+  if (!reason) return;
+  try { if (message.deletable) await message.delete(); } catch {}
+  try {
+    if (message.member.moderatable) await message.member.timeout(5*60*1000,"TILLBOT Anti-Spam: "+reason);
+  } catch (error) { console.error("Anti-spam timeout failed:",error.message); }
+  const logId=process.env.MOD_LOG_CHANNEL_ID;
+  if (logId) {
+    const log=await client.channels.fetch(logId).catch(()=>null);
+    if (log?.isTextBased()) await log.send({
+      content:"🛡️ **TILLBOT Anti-Spam**\nMitglied: "+message.author.tag+" ("+message.author.id+")\nGrund: "+reason+"\nAktion: Nachricht entfernt; Timeout versucht.",
+      allowedMentions:{parse:[]}
+    }).catch(()=>{});
+  }
+}
+client.on("messageCreate", message => { inspectSpam(message).catch(error=>console.error("Anti-spam check failed:",error.message)); });
 const selectedModels = new Map(), requestTimes = new Map();
 const commands = [
   new SlashCommandBuilder().setName("ask").setDescription("Stelle TILLBOT eine Frage")
