@@ -1,5 +1,5 @@
 require("dotenv").config();
-const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, PermissionFlagsBits, ChannelType, EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder } = require("discord.js");
+const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, PermissionFlagsBits, MessageFlags, ChannelType, EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder } = require("discord.js");
 for (const key of ["DISCORD_TOKEN", "DISCORD_CLIENT_ID", "GROQ_API_KEY"]) {
   if (!process.env[key]) { console.error("Missing required environment variable:", key); process.exit(1); }
 }
@@ -15,7 +15,7 @@ if (!MODELS.length) throw new Error("No supported model is allowed.");
 // Message-content intent is required for duplicate/spam detection. Enable it in the Discord Developer Portal.
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildMembers, GatewayIntentBits.MessageContent] });
 const spamHistory = new Map();
-const invitePattern = /(?:discord\\.gg\\/|discord(?:app)?\\.com\\/invite\\/)[a-z0-9-]+/i;
+const invitePattern = /(?:discord\.gg\/|discord(?:app)?\.com\/invite\/)[a-z0-9-]+/i;
 function isStaff(member) {
   return member?.permissions?.has(PermissionFlagsBits.ManageMessages) || member?.permissions?.has(PermissionFlagsBits.Administrator);
 }
@@ -89,7 +89,8 @@ async function createTicketFromSelect(interaction) {
   await interaction.deferReply({ephemeral:true});
   const guild=interaction.guild, parentId=process.env.SUPPORT_CHANNEL_ID;
   if(!parentId) return interaction.editReply("Der Support-Kanal ist noch nicht konfiguriert. Bitte informiere einen Admin.");
-  await guild.channels.fetch().catch(()=>{});\n  const existing=guild.channels.cache.find(c=>c.type===ChannelType.GuildText && c.topic?.includes("tillbot-ticket:"+interaction.user.id+":") && c.topic?.endsWith(":open"));
+  await guild.channels.fetch().catch(()=>{});
+  const existing=guild.channels.cache.find(c=>c.type===ChannelType.GuildText && c.topic?.includes("tillbot-ticket:"+interaction.user.id+":") && c.topic?.endsWith(":open"));
   if(existing) return interaction.editReply("Du hast bereits ein offenes Ticket: "+existing.toString());
   const parent=await guild.channels.fetch(parentId).catch(()=>null);
   if(!parent || parent.type!==ChannelType.GuildText) return interaction.editReply("Der konfigurierte Support-Kanal muss ein normaler Textkanal sein.");
