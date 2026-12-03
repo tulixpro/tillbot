@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "desktop": "electron .",
-    "check": "node --check server.js && node --check app.js && node --check sw.js && node --check windows/main.cjs && node scripts/check-studio-inline.js"
+    "check": "node --check server.js && node --check app.js && node --check sw.js && node --check windows/main.cjs && node scripts/check-studio-inline.js && node scripts/check-frontend.js && node --check discord-bot/src/index.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
