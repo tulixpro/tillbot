@@ -2938,3 +2938,26 @@ html.tb-lite-mode .performanceModeBtn{border-color:#65c7a6!important;color:#b8f5
   #app.layout > main > header .tag { display: none; }
   #app.layout .composer #photoBtn, #app.layout .composer #voiceBtn { min-width: 42px; font-size: 12px; }
 }
+
+
+/* TILLBOT Premium account and admin controls */
+.premiumPanel{position:relative;overflow:hidden;border-color:#d6b66b55!important;background:radial-gradient(ellipse at 100% 0%,#d9aa4320,transparent 52%),linear-gradient(145deg,#17263b,#101b2c)!important}
+.premiumPanelHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.premiumPanel h3{margin:5px 0 10px;color:#ffe4a3}
+.premiumEyebrow{font-size:10px;letter-spacing:.18em;color:#d9bd7d;font-weight:800}
+.premiumBadge{border:1px solid #ffffff25;border-radius:999px;padding:6px 11px;font-size:10px;letter-spacing:.12em;font-weight:800;color:#b9c7d7;background:#ffffff0b}
+.premiumBadge.isPremium{color:#ffe6a5;border-color:#d8b45b80;background:#d8b45b20}
+.premiumStatus{color:#e2eaf5!important;font-size:13px!important}
+.premiumBenefits{margin:12px 0 18px;padding-left:20px;color:#c5d3e4;font-size:13px;line-height:1.9}
+.premiumRedeemRow{display:flex;gap:8px;align-items:stretch}
+.premiumRedeemRow input{min-width:0;flex:1;text-transform:uppercase;letter-spacing:.12em}
+.premiumRedeemRow button{white-space:nowrap}
+.premiumFinePrint{display:block;color:#9eafc5;font-size:11px;margin-top:8px;line-height:1.5}
+.premiumAdminGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.premiumAdminGrid label{display:flex;flex-direction:column;gap:7px;min-width:0;color:var(--muted)}
+.premiumCreatedCode{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:12px;border:1px dashed #d8b45b70;border-radius:12px;background:#d8b45b0b}
+.premiumCreatedCode strong{font-family:ui-monospace,monospace;font-size:16px;letter-spacing:.12em;color:#ffe5a0;overflow-wrap:anywhere}
+.premiumCreatedCode small{flex-basis:100%;color:var(--muted)}
+.adminUserRow{flex-wrap:wrap}
+.adminUserRow>button{margin-left:auto}
+@media(max-width:520px){.premiumRedeemRow{flex-direction:column}.premiumAdminGrid{grid-template-columns:1fr}.premiumCreatedCode strong{font-size:14px}}
