@@ -29,6 +29,19 @@ async function initDatabase() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verification_required BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_active BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_until TIMESTAMPTZ;
+    CREATE TABLE IF NOT EXISTS premium_codes (
+      id BIGSERIAL PRIMARY KEY,
+      code_hash TEXT NOT NULL UNIQUE,
+      duration_days INTEGER NOT NULL CHECK(duration_days BETWEEN 1 AND 3650),
+      expires_at TIMESTAMPTZ,
+      redeemed_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+      redeemed_at TIMESTAMPTZ,
+      created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS premium_codes_created ON premium_codes(created_at DESC);
     CREATE TABLE IF NOT EXISTS email_action_tokens (
       id BIGSERIAL PRIMARY KEY,
       user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
