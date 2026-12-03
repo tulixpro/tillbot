@@ -34,8 +34,8 @@ for (let index = 0; index < blocks.length; index += 1) {
   if (/\bsrc\s*=/.test(attributes) || !source.trim()) continue;
   const type = (attributes.match(/\btype=["']([^"']+)["']/i) || [])[1] || "text/javascript";
   if (!/(java|ecma)script/i.test(type) && type !== "module") continue;
-  new vm.Script(source, { filename: \`index.html:inline-\${index + 1}\` });
+  new vm.Script(source, { filename: "index.html:inline-" + (index + 1) });
   checked += 1;
 }
 if (!checked) throw new Error("No inline index.html scripts were checked.");
-console.log(\`Frontend integrity OK: \${ids.length} unique IDs, \${lookups.size} app lookups, \${checked} inline scripts.\`);
+console.log("Frontend integrity OK: " + ids.length + " unique IDs, " + lookups.size + " app lookups, " + checked + " inline scripts.");
