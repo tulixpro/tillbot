@@ -372,7 +372,7 @@ async function handleExtraCommand(interaction) {
   if (name === "close") {
     const channel=interaction.channel;
     if(channel?.type===ChannelType.GuildText && String(channel.topic||"").startsWith("tillbot-ticket:")) {
-      const match=String(channel.topic).match(/^tillbot-ticket:(\\d+):([a-z]+):open$/);
+      const match=String(channel.topic).match(/^tillbot-ticket:(\d+):([a-z]+):open$/);
       const isOwner=match && match[1]===interaction.user.id;
       const isAdmin=interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
       if(!isOwner&&!isAdmin)return interaction.reply({content:"Nur der Ticket-Ersteller oder ein Administrator kann dieses Ticket schließen.",ephemeral:true});
