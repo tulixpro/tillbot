@@ -56,7 +56,7 @@ function isBotTrapFilled(req) {
   return typeof req.body?.website === "string" && req.body.website.trim().length > 0;
 }
 
-const AUTH_POW_DIFFICULTY = 3;
+const AUTH_POW_DIFFICULTY = 4;
 // Stateless signed challenges work across Render instances and restarts. The short
 // expiry limits reuse; endpoint rate limits remain the primary abuse control.
 function issueAuthChallenge(_req, res) {
@@ -67,7 +67,7 @@ function issueAuthChallenge(_req, res) {
   });
   res.set("Cache-Control", "no-store").json({ token, nonce, difficulty: AUTH_POW_DIFFICULTY, expiresIn: 120 });
 }
-function consumeAuthChallenge(req) {
+async function consumeAuthChallenge(req) {
   const token = String(req.body?.challengeToken || "");
   const solution = String(req.body?.challengeSolution || "");
   if (!token || !/^[0-9]{1,12}$/.test(solution)) return false;
@@ -75,7 +75,15 @@ function consumeAuthChallenge(req) {
     const payload = jwt.verify(token, TOKEN_SECRET, { algorithms: ["HS256"] });
     if (payload.purpose !== "auth-challenge" || typeof payload.nonce !== "string" || !/^[a-f0-9]{48}$/.test(payload.nonce)) return false;
     const digest = crypto.createHash("sha256").update(payload.nonce + ":" + solution).digest("hex");
-    return digest.startsWith("0".repeat(AUTH_POW_DIFFICULTY));
+    if (!digest.startsWith("0".repeat(AUTH_POW_DIFFICULTY))) return false;
+    const nonceHash = crypto.createHash("sha256").update(payload.nonce).digest("hex");
+    const result = await pool.query(
+      "INSERT INTO auth_challenge_uses (nonce_hash, expires_at) VALUES ($1, NOW() + INTERVAL '2 minutes') ON CONFLICT (nonce_hash) DO NOTHING RETURNING nonce_hash",
+      [nonceHash]
+    );
+    if (!result.rowCount) return false;
+    await pool.query("DELETE FROM auth_challenge_uses WHERE expires_at < NOW()");
+    return true;
   } catch {
     return false;
   }
@@ -199,7 +207,7 @@ app.get("/api/notifications", async (_req,res)=>{
 });
 // Public, privacy-safe operational notices; never expose logs or user data.
 app.post("/api/register", async (req, res) => {
-  if (isBotTrapFilled(req) || !consumeAuthChallenge(req)) return res.status(400).json({ error: "Sicherheitsprüfung fehlgeschlagen. Bitte lade die Anmeldung neu und versuche es erneut." });
+  if (isBotTrapFilled(req) || !(await consumeAuthChallenge(req))) return res.status(400).json({ error: "Sicherheitsprüfung fehlgeschlagen. Bitte lade die Anmeldung neu und versuche es erneut." });
   const username=normalizeUsername(req.body.username),password=String(req.body.password||""),email=String(req.body.email||"").trim().toLowerCase();
   if(!/^[a-z0-9_]{3,20}$/.test(username))return res.status(400).json({error:"Username: 3–20 Zeichen (a-z, 0-9, _)"});
   if(password.length<10||password.length>128)return res.status(400).json({error:"Passwort muss 10–128 Zeichen haben"});
@@ -259,7 +267,7 @@ app.post("/api/auth/reset-password",rateLimit({windowMs:15*60_000,limit:5}),asyn
 });
 
 app.post("/api/login", async (req, res) => {
-  if (isBotTrapFilled(req) || !consumeAuthChallenge(req)) return res.status(400).json({ error: "Sicherheitsprüfung fehlgeschlagen. Bitte lade die Anmeldung neu und versuche es erneut." });
+  if (isBotTrapFilled(req) || !(await consumeAuthChallenge(req))) return res.status(400).json({ error: "Sicherheitsprüfung fehlgeschlagen. Bitte lade die Anmeldung neu und versuche es erneut." });
   try {
     const identity=String(req.body.username||"").trim().toLowerCase(); const { rows } = await pool.query("SELECT * FROM users WHERE username = $1 OR lower(email) = $2 LIMIT 1", [normalizeUsername(identity), identity]); const user = rows[0];
     if (!user || !(await bcrypt.compare(String(req.body.password || ""), user.password_hash))) {
