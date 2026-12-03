@@ -1,0 +1,26 @@
+/* TILLBOT accessibility and responsive polish. Safe visual overrides only. */
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{
+  outline:3px solid #78d8ff!important;
+  outline-offset:3px!important;
+}
+:where(button,a,input,select,textarea){-webkit-tap-highlight-color:transparent}
+.discordFloating{max-width:min(330px,calc(100vw - 28px))}
+.discordFloating:focus-visible{outline:3px solid #fff!important;outline-offset:4px}
+@media(max-width:640px){
+  .discordFloating{right:12px;bottom:96px;gap:8px;padding:9px 11px;border-radius:14px}
+  .discordFloatingIcon{width:30px;height:30px;font-size:17px}
+  .discordFloating small{display:none}
+  .discordFloating strong{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    scroll-behavior:auto!important;
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+  }
+}
+@media(forced-colors:active){
+  .discordFloating,.discordFloatingIcon{border:1px solid ButtonText}
+  :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid Highlight!important}
+}
