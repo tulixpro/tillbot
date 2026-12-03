@@ -1,0 +1,21 @@
+/* TILLBOT polish: clearer hierarchy, persistent community shortcut, accessible focus. */
+:root{--tb-polish-line:rgba(143,174,225,.2);--tb-polish-panel:rgba(15,27,46,.88)}
+#app.layout{isolation:isolate}
+#app .welcome{position:relative;overflow:hidden}
+#app .welcome:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,#8297ff,#4dd3d0,transparent);opacity:.85;pointer-events:none}
+#app .welcome .suggestions button{transition:transform .18s ease,border-color .18s ease,background .18s ease}
+#app .welcome .suggestions button:hover{transform:translateY(-2px);border-color:#718bff88!important;background:#263b60!important}
+#app .discordPromoHome{border-color:rgba(120,151,255,.5);background:linear-gradient(120deg,rgba(74,91,178,.26),rgba(35,173,155,.17));box-shadow:0 14px 40px rgba(2,8,22,.24)}
+#app .discordPromoHome .discordPromoKicker{color:#8cebd8}
+#app .discordPromoHome .discordPromoButton{background:linear-gradient(110deg,#5865f2,#258dff);box-shadow:0 8px 26px rgba(76,104,235,.3)}
+.discordFloating{position:fixed;z-index:20;right:22px;bottom:112px;display:flex;align-items:center;gap:11px;padding:11px 14px;border:1px solid rgba(143,165,255,.48);border-radius:16px;background:linear-gradient(125deg,rgba(37,52,101,.97),rgba(13,91,92,.96));box-shadow:0 12px 34px rgba(0,0,0,.32),0 0 24px rgba(102,126,255,.16);color:#fff;text-decoration:none;backdrop-filter:blur(16px);transition:transform .18s ease,box-shadow .18s ease}
+.discordFloating:hover{transform:translateY(-3px);box-shadow:0 16px 42px rgba(0,0,0,.38),0 0 30px rgba(102,126,255,.24)}
+.discordFloatingIcon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#6877ff,#36c9b0);font-size:19px}
+.discordFloating strong,.discordFloating small{display:block}
+.discordFloating strong{font-size:12px;letter-spacing:.1px}
+.discordFloating small{margin-top:2px;color:#c2d4f1;font-size:10px}
+.discordFloatingArrow{margin-left:4px;color:#a9f1e2;font-weight:800}
+#app button:focus-visible,#app a:focus-visible,.discordFloating:focus-visible{outline:3px solid #8cebd8;outline-offset:3px}
+#app .composer{box-shadow:0 14px 42px rgba(0,0,0,.28)}
+@media(max-width:700px){.discordFloating{right:12px;bottom:104px;padding:9px 11px;gap:8px;border-radius:13px}.discordFloatingIcon{width:30px;height:30px}.discordFloating strong{font-size:11px}.discordFloating small{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.discordFloating,#app .welcome .suggestions button{transition:none}}
