@@ -1,0 +1,33 @@
+/* TILLBOT maintenance view — fixed above the complete app shell */
+#maintenanceScreen.maintenanceScreen {
+  position:fixed!important; inset:0!important; z-index:99999!important;
+  display:grid; place-items:center; box-sizing:border-box; width:100%;
+  min-height:100vh; min-height:100dvh;
+  padding:max(22px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+  overflow-y:auto;
+  background:radial-gradient(ellipse at 18% 12%,rgba(54,211,185,.22),transparent 38%),radial-gradient(ellipse at 88% 18%,rgba(92,132,255,.25),transparent 42%),linear-gradient(145deg,#071321 0%,#0b1930 52%,#07111f 100%)!important;
+  color:#eef5ff;
+}
+#maintenanceScreen.maintenanceScreen.hidden { display:none!important; }
+#maintenanceScreen .maintenanceCard {
+  position:relative; width:min(580px,100%); box-sizing:border-box;
+  padding:clamp(28px,6vw,54px); border:1px solid rgba(148,190,255,.24)!important;
+  border-radius:28px!important; background:linear-gradient(145deg,rgba(24,43,72,.94),rgba(10,23,42,.96))!important;
+  box-shadow:0 28px 90px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.08)!important;
+  text-align:center; backdrop-filter:blur(22px);
+}
+#maintenanceScreen .maintenanceMark {
+  width:72px;height:72px;margin:0 auto 22px;display:grid;place-items:center;
+  border:1px solid rgba(119,226,218,.35)!important;border-radius:23px;
+  background:linear-gradient(135deg,#83a0ff,#55d9c9)!important;color:#071827!important;
+  font-size:32px;box-shadow:0 12px 36px rgba(85,185,255,.24);
+}
+#maintenanceScreen .eyebrow { color:#a8c4eb;font-size:11px;letter-spacing:.17em; }
+#maintenanceScreen h1 { margin:16px 0 12px;color:#f5f8ff;font-size:clamp(30px,5vw,44px);line-height:1.08;letter-spacing:-.045em; }
+#maintenanceScreen p { max-width:440px;margin:0 auto 26px;color:#c0d0e6;font-size:15px;line-height:1.75;white-space:pre-line;overflow-wrap:anywhere; }
+#maintenanceScreen .maintenanceProgress { height:5px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden; }
+#maintenanceScreen .maintenanceProgress span { display:block;width:38%;height:100%;border-radius:99px;background:linear-gradient(90deg,#57dfc6,#8ba2ff);animation:tb-maintenance-progress 2.4s ease-in-out infinite alternate; }
+#maintenanceScreen small { display:block;margin-top:24px;color:#91a9c8;font-size:12px;line-height:1.5; }
+@keyframes tb-maintenance-progress { from{transform:translateX(-8%)} to{transform:translateX(185%)} }
+@media(prefers-reduced-motion:reduce){#maintenanceScreen .maintenanceProgress span{animation:none;width:100%;opacity:.75}}
+@media(max-width:520px){#maintenanceScreen .maintenanceCard{padding:30px 22px;border-radius:22px!important}#maintenanceScreen .maintenanceMark{width:62px;height:62px;border-radius:19px}}
