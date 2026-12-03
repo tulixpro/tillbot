@@ -26,7 +26,8 @@ Voraussetzungen: Node.js 20 oder neuer.
 
 - Erstelle einen Textkanal, z. B. #tillbot-support, und setze seine ID als SUPPORT_CHANNEL_ID.
 - Gib der Bot-Rolle Rechte zum Anzeigen des Kanals, Erstellen privater Threads, Verwalten von Threads und Schreiben in Threads.
-- Optional eine Support-Rolle als SUPPORT_ROLE_ID eintragen. Mitglieder dieser Rolle werden zum privaten Thread hinzugefügt.
+- Optional eine Support-Rolle als SUPPORT_ROLE_ID eintragen, damit sie im Ticket erwähnt wird.
+- Für den tatsächlichen Zugriff auf private Threads die zuständigen Support-Mitarbeiter-IDs kommasepariert in SUPPORT_USER_IDS eintragen.
 - Der Bot muss den Support-Kanal sehen können.
 
 ## Render Background Worker
