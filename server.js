@@ -101,7 +101,7 @@ app.get("/api/auth/status", async (_req,res) => {
 });
 
 const normalizeUsername = (value) => String(value || "").trim().toLowerCase();
-const makeToken = (user) => jwt.sign({ sub: String(user.id), ver: Number(user.token_version || 0) }, TOKEN_SECRET, { algorithm: "HS256", expiresIn: "7d" });
+const makeToken = (user) => jwt.sign({ sub: String(user.id), ver: Number(user.token_version || 0) }, TOKEN_SECRET, { algorithm: "HS256", expiresIn: "30d" });
 
 async function auth(req, res, next) {
   try {
@@ -486,15 +486,12 @@ app.patch("/api/admin/tickets/:id",auth,admin,async(req,res)=>{const status=["op
 async function getMaintenance(){
  const {rows}=await pool.query("SELECT key,value FROM app_settings WHERE key IN ('maintenance_enabled','maintenance_message')");
  const settings=Object.fromEntries(rows.map(r=>[r.key,r.value]));
- const berlinParts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Berlin",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
- const berlinHour=Number(berlinParts.find(p=>p.type==="hour")?.value||0),berlinMinute=Number(berlinParts.find(p=>p.type==="minute")?.value||0);
- const securityWindow=berlinHour===0&&berlinMinute<10;
- const manual=settings.maintenance_enabled==="true",enabled=manual||securityWindow;
- const message=securityWindow&&!manual?"🛡️ TILLBOT-Sicherheitscheck läuft gerade\nWir prüfen im Hintergrund, ob alles sicher und funktionsfähig ist. Bitte hab einen kurzen Moment Geduld – der KI-Chat ist währenddessen pausiert. Gleich geht’s weiter!":String(settings.maintenance_message||process.env.MAINTENANCE_MESSAGE||"TILLBOT wird gerade gewartet. Bitte später erneut versuchen.").slice(0,300);
- return {enabled,message,mode:securityWindow&&!manual?"security":manual?"maintenance":"normal",securityCheck:securityWindow};
+ const enabled=settings.maintenance_enabled==="true";
+ const message=String(settings.maintenance_message||process.env.MAINTENANCE_MESSAGE||"TILLBOT wird gerade gewartet. Bitte später erneut versuchen.").slice(0,300);
+ return {enabled,message,mode:enabled?"maintenance":"normal",securityCheck:false};
 }
 app.get("/api/maintenance",async(_req,res)=>{try{res.json(await getMaintenance())}catch{res.status(503).json({enabled:false,message:"Status derzeit nicht verfügbar"})}});
-app.put("/api/admin/maintenance",auth,admin,async(req,res)=>{
+app.put("/api/admin/maintenance",auth,async(req,res,next)=>{if(req.user.role!=="admin")return res.status(403).json({error:"Adminrechte erforderlich"});next()},async(req,res)=>{
  const enabled=!!req.body.enabled,message=typeof req.body.message==="string"?req.body.message.trim().slice(0,300):null;
  await pool.query("INSERT INTO app_settings(key,value) VALUES('maintenance_enabled',$1) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[String(enabled)]);
  if(message!==null&&message.length>=5)await pool.query("INSERT INTO app_settings(key,value) VALUES('maintenance_message',$1) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[message]);
