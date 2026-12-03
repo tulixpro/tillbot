@@ -1,5 +1,5 @@
 require("dotenv").config();
-const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, PermissionFlagsBits, ChannelType, EmbedBuilder } = require("discord.js");
+const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, PermissionFlagsBits, ChannelType, EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder } = require("discord.js");
 for (const key of ["DISCORD_TOKEN", "DISCORD_CLIENT_ID", "GROQ_API_KEY"]) {
   if (!process.env[key]) { console.error("Missing required environment variable:", key); process.exit(1); }
 }
@@ -52,7 +52,101 @@ async function inspectSpam(message) {
   }
 }
 client.on("messageCreate", message => { inspectSpam(message).catch(error=>console.error("Anti-spam check failed:",error.message)); });
+client.on("messageCreate", message => { answerTicketMessage(message).catch(error=>console.error("Ticket AI failed:",error.message)); });
 const selectedModels = new Map(), requestTimes = new Map();
+
+const ticketTopics = [
+  {label:"Website / Login",value:"website",description:"Probleme mit der TILLBOT-Website oder Anmeldung"},
+  {label:"KI / Bot",value:"bot",description:"TILLBOT Discord-Bot oder KI funktioniert nicht"},
+  {label:"Premium / Zahlung",value:"premium",description:"Fragen zu Premium und Codes"},
+  {label:"Fehler melden",value:"bug",description:"Etwas funktioniert nicht wie erwartet"},
+  {label:"Sonstiges",value:"other",description:"Andere Fragen oder Anliegen"}
+];
+function ticketPanelPayload() {
+  const embed=new EmbedBuilder().setColor(0x5865f2).setTitle("🎫 TILLBOT Support")
+    .setDescription("Wähle unten das passende Thema aus. TILLBOT erstellt einen privaten Ticket-Kanal, versucht zuerst zu helfen und informiert das Support-Team.\n\n**Bitte niemals Passwörter, API-Schlüssel oder andere geheime Daten posten.**")
+    .setFooter({text:"TILLBOT Ticket-Auswahl"});
+  const row=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
+    .setCustomId("tillbot_ticket_create").setPlaceholder("Worum geht es?")
+    .addOptions(ticketTopics));
+  return {embeds:[embed],components:[row]};
+}
+async function upsertPinnedPanel(channelId, marker, payload) {
+  if(!channelId) return null;
+  const channel=await client.channels.fetch(channelId).catch(()=>null);
+  if(!channel?.isTextBased() || channel.isDMBased()) return null;
+  const recent=await channel.messages.fetch({limit:50}).catch(()=>null);
+  let msg=recent?.find(m=>m.author.id===client.user.id && (m.embeds||[]).some(e=>e.footer?.text===marker));
+  if(msg) await msg.edit(payload);
+  else msg=await channel.send(payload);
+  if(!msg.pinned && channel.permissionsFor(client.user)?.has(PermissionFlagsBits.ManageMessages))
+    await msg.pin().catch(()=>{});
+  return msg;
+}
+async function createTicketFromSelect(interaction) {
+  if(!interaction.inGuild()) return interaction.reply({content:"Tickets können nur auf einem Server erstellt werden.",ephemeral:true});
+  await interaction.deferReply({ephemeral:true});
+  const guild=interaction.guild, parentId=process.env.SUPPORT_CHANNEL_ID;
+  if(!parentId) return interaction.editReply("Der Support-Kanal ist noch nicht konfiguriert. Bitte informiere einen Admin.");
+  const existing=guild.channels.cache.find(c=>c.type===ChannelType.GuildText && c.topic?.includes("tillbot-ticket:"+interaction.user.id+":") && c.topic?.endsWith(":open"));
+  if(existing) return interaction.editReply("Du hast bereits ein offenes Ticket: "+existing.toString());
+  const parent=await guild.channels.fetch(parentId).catch(()=>null);
+  if(!parent || parent.type!==ChannelType.GuildText) return interaction.editReply("Der konfigurierte Support-Kanal muss ein normaler Textkanal sein.");
+  const me=await guild.members.fetchMe();
+  if(!me.permissions.has(PermissionFlagsBits.ManageChannels)) return interaction.editReply("Mir fehlt die Berechtigung „Kanäle verwalten“.");
+  const topic=interaction.values[0], topicInfo=ticketTopics.find(x=>x.value===topic), roleId=process.env.SUPPORT_ROLE_ID;
+  const overwrites=[
+    {id:guild.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},
+    {id:interaction.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.AttachFiles]},
+    {id:client.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels,PermissionFlagsBits.ManageMessages]}
+  ];
+  if(roleId) { const role=await guild.roles.fetch(roleId).catch(()=>null); if(role) overwrites.push({id:role.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory]}); }
+  const clean=(interaction.user.username||"user").toLowerCase().replace(/[^a-z0-9-]/g,"-").slice(0,20);
+  const channel=await guild.channels.create({name:("ticket-"+clean+"-"+topic).slice(0,90),type:ChannelType.GuildText,parent:process.env.TICKET_CATEGORY_ID||undefined,topic:"tillbot-ticket:"+interaction.user.id+":"+topic+":open",permissionOverwrites:overwrites,reason:"TILLBOT Support-Ticket"});
+  const staffMention=roleId && overwrites.some(x=>x.id===roleId) ? "<@&"+roleId+"> " : "";
+  await channel.send({content:staffMention+"👋 Hallo "+interaction.user.toString()+"! Dein Ticket zum Thema **"+(topicInfo?.label||"Sonstiges")+"** ist geöffnet.\n\n**TILLBOT versucht zuerst, dir direkt zu helfen.** Beschreibe dein Problem bitte möglichst genau. Wenn ich es nicht lösen kann oder du weiterhin Hilfe brauchst: **Wir warten auf einen Admin. Bitte habe etwas Geduld – das Team meldet sich so bald wie möglich.**\n\nNutze /close, wenn dein Anliegen erledigt ist. Bitte keine Passwörter oder API-Schlüssel senden.",allowedMentions:{users:[interaction.user.id],roles:roleId?[roleId]:[]}});
+  await interaction.editReply("✅ Dein privates Ticket wurde erstellt: "+channel.toString());
+}
+async function refreshStatusPanel() {
+  const channelId=process.env.STATUS_CHANNEL_ID; if(!channelId) return;
+  const base=(process.env.TILLBOT_API_URL||"https://tillbot.onrender.com").replace(/\/$/,"");
+  let status="🔴 Nicht erreichbar", notice="Status konnte gerade nicht geladen werden.";
+  try {
+    const [statusRes,noticeRes]=await Promise.all([fetch(base+"/api/status",{signal:AbortSignal.timeout(7000)}),fetch(base+"/api/notifications",{signal:AbortSignal.timeout(7000)})]);
+    const data=await statusRes.json().catch(()=>({})), notices=await noticeRes.json().catch(()=>({}));
+    status=statusRes.ok&&data.online?"🟢 Online":"🔴 Offline / eingeschränkt"; notice=notices.notice||notices.announcement||"Keine aktuelle Störungsmeldung.";
+  } catch {}
+  const embed=new EmbedBuilder().setColor(status.startsWith("🟢")?0x2ecc71:0xe74c3c).setTitle("📡 TILLBOT – Live-Status")
+    .setDescription("**Backend:** "+status+"\n**Aktuelle Meldung:** "+String(notice).slice(0,900)).setFooter({text:"TILLBOT Live-Status • Automatisch aktualisiert"});
+  await upsertPinnedPanel(channelId,"TILLBOT Live-Status • Automatisch aktualisiert",{embeds:[embed]});
+}
+async function publishLatestAnnouncements() {
+  const channelId=process.env.ANNOUNCEMENT_CHANNEL_ID; if(!channelId) return;
+  const channel=await client.channels.fetch(channelId).catch(()=>null); if(!channel?.isTextBased()||channel.isDMBased()) return;
+  const base=(process.env.TILLBOT_API_URL||"https://tillbot.onrender.com").replace(/\/$/,"");
+  let response; try{response=await fetch(base+"/api/announcements",{signal:AbortSignal.timeout(8000),headers:{"Accept":"application/json"}})}catch{return}
+  if(!response.ok)return;
+  const items=await response.json().catch(()=>[]); if(!Array.isArray(items))return;
+  const recent=await channel.messages.fetch({limit:100}).catch(()=>null);
+  const already=new Set((recent||[]).filter(m=>m.author.id===client.user.id).map(m=>m.embeds?.[0]?.footer?.text||""));
+  for(const item of items.slice(0,20).reverse()){
+    const marker="TILLBOT-Website-Ankündigung #"+item.id; if(already.has(marker))continue;
+    const embed=new EmbedBuilder().setColor(item.level==="critical"?0xe74c3c:item.level==="warning"?0xf1c40f:0x5865f2)
+      .setTitle("📢 "+String(item.title||"TILLBOT Update").slice(0,250)).setDescription(String(item.message||"").slice(0,3500)).setFooter({text:marker});
+    if(item.link_url)embed.setURL(item.link_url);
+    await channel.send({embeds:[embed],allowedMentions:{parse:[]}}).catch(()=>{});
+  }
+}
+async function answerTicketMessage(message) {
+  if(!message.guild||message.author.bot||message.channel.type!==ChannelType.GuildText)return;
+  const match=String(message.channel.topic||"").match(/^tillbot-ticket:(\d+):([a-z]+):open$/);
+  if(!match||message.author.id!==match[1])return;
+  if(limited("ticket:"+message.author.id)){await message.reply({content:"Du hast gerade mehrere Nachrichten gesendet. Bitte gib mir kurz Zeit – andernfalls übernimmt ein Admin.",allowedMentions:{repliedUser:false}}).catch(()=>{});return;}
+  const prompt="Ein Nutzer braucht Support zu TILLBOT (Bereich: "+match[2]+"). Hilf freundlich auf Deutsch mit allgemeinen, sicheren Lösungsschritten. Behaupte nicht, dass du Konten, Server oder Einstellungen direkt geändert hast. Frage niemals nach Passwörtern, Tokens, API-Schlüsseln oder Zahlungsdaten. Bei Konto-/Sicherheits-/Zahlungsproblemen, fehlendem Zugriff oder wenn die Lösung unsicher ist, sage klar, dass ein Admin übernehmen muss. Nutzerproblem: "+String(message.content||"").slice(0,1800);
+  try{await message.channel.sendTyping();const answer=await askGroq(prompt,MODELS[0].value);await message.reply({content:chunks(answer+"\n\nWenn das nicht hilft, bitte auf einen Admin warten.",1800)[0],allowedMentions:{repliedUser:false}})}
+  catch{await message.reply({content:"Ich kann gerade keine automatische Hilfe geben. **Wir warten auf einen Admin. Bitte habe etwas Geduld – das Support-Team meldet sich.**",allowedMentions:{repliedUser:false}}).catch(()=>{})}
+}
+
 const commands = [
   new SlashCommandBuilder().setName("ask").setDescription("Stelle TILLBOT eine Frage")
     .addStringOption(o => o.setName("frage").setDescription("Deine Nachricht").setRequired(true).setMaxLength(4000))
@@ -68,6 +162,10 @@ const commands = [
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addStringOption(o => o.setName("nachricht").setDescription("Ankündigungstext").setRequired(true).setMaxLength(1500)),
 
+  new SlashCommandBuilder().setName("ticket-panel").setDescription("Erstellt/aktualisiert das Ticket-Auswahlmenü (nur Admins)")
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+  new SlashCommandBuilder().setName("status-panel").setDescription("Erstellt/aktualisiert den TILLBOT-Statusbeitrag (nur Admins)")
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   new SlashCommandBuilder().setName("ping").setDescription("Zeigt die Bot-Latenz"),
   new SlashCommandBuilder().setName("coinflip").setDescription("Wirft eine virtuelle Münze"),
   new SlashCommandBuilder().setName("roll").setDescription("Würfelt eine Zahl")
@@ -349,6 +447,16 @@ async function handleExtraCommand(interaction) {
       return interaction.reply({content:"✅ Test-Willkommensnachricht gesendet.",ephemeral:true});
     }
   }
+  if(name==="ticket-panel"){
+    if(!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator))return interaction.reply({content:"Nur Administratoren dürfen das Ticket-Panel einrichten.",ephemeral:true});
+    const channelId=process.env.TICKET_PANEL_CHANNEL_ID;if(!channelId)return interaction.reply({content:"TICKET_PANEL_CHANNEL_ID fehlt in FadeHost.",ephemeral:true});
+    const msg=await upsertPinnedPanel(channelId,"TILLBOT Ticket-Auswahl",ticketPanelPayload());
+    return interaction.reply({content:msg?"Ticket-Panel aktualisiert und angeheftet.":"Ticket-Panel-Kanal nicht gefunden oder keine Schreibrechte.",ephemeral:true});
+  }
+  if(name==="status-panel"){
+    if(!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator))return interaction.reply({content:"Nur Administratoren dürfen das Status-Panel einrichten.",ephemeral:true});
+    await refreshStatusPanel();return interaction.reply({content:"Status-Panel aktualisiert. Prüfe STATUS_CHANNEL_ID.",ephemeral:true});
+  }
   if (name === "timeout") {
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.ModerateMembers))
       return interaction.reply({ content: "Dafür fehlen dir die Moderationsrechte.", ephemeral: true });
@@ -380,8 +488,14 @@ client.once("ready", async () => {
     : Routes.applicationCommands(process.env.DISCORD_CLIENT_ID);
   await rest.put(route, { body });
   console.log("Registered " + body.length + " slash commands.");
+  await refreshStatusPanel().catch(error=>console.error("Status panel failed:",error.message));
+  await publishLatestAnnouncements().catch(error=>console.error("Announcement sync failed:",error.message));
+  if(process.env.TICKET_PANEL_CHANNEL_ID) await upsertPinnedPanel(process.env.TICKET_PANEL_CHANNEL_ID,"TILLBOT Ticket-Auswahl",ticketPanelPayload()).catch(error=>console.error("Ticket panel failed:",error.message));
+  setInterval(()=>refreshStatusPanel().catch(error=>console.error("Status refresh failed:",error.message)),5*60*1000);
+  setInterval(()=>publishLatestAnnouncements().catch(error=>console.error("Announcement sync failed:",error.message)),10*60*1000);
 });
 client.on("interactionCreate", async interaction => {
+  if(interaction.isStringSelectMenu() && interaction.customId==="tillbot_ticket_create"){try{return await createTicketFromSelect(interaction)}catch(error){console.error("Ticket creation failed:",error.message);if(interaction.deferred)return interaction.editReply("Ticket konnte nicht erstellt werden. Bitte informiere einen Admin.");return interaction.reply({content:"Ticket konnte nicht erstellt werden. Bitte informiere einen Admin.",ephemeral:true}).catch(()=>{})}}
   if (!interaction.isChatInputCommand()) return;
   try {
     if (interaction.commandName === "ask") return await askCommand(interaction);
@@ -393,8 +507,8 @@ client.on("interactionCreate", async interaction => {
     }
     if (interaction.commandName === "report") return await reportCommand(interaction);
     if (interaction.commandName === "status") return await statusCommand(interaction);
-    if (interaction.commandName === "help") return interaction.reply({ content: "**🤖 TILLBOT – Befehle**\n**KI:** /ask, /model\n**Support:** /report, /close, /add\n**Info:** /help, /ping, /status, /serverinfo, /userinfo, /avatar\n**Spaß:** /coinflip, /roll, /eightball\n**Community:** /poll, /suggest\n**Moderation:** /timeout, /clear\n**Admin:** /announce, /role-create, /role-edit, /role-add, /role-remove, /channel-create, /channel-lock, /welcome-test\nModerations- und Ticket-Verwaltungsbefehle benötigen passende Serverrechte.", ephemeral: true });
-    if (["ping","coinflip","roll","eightball","serverinfo","userinfo","avatar","poll","suggest","close","add","timeout","clear","role-create","role-edit","role-add","role-remove","channel-create","channel-lock","welcome-test"].includes(interaction.commandName)) return await handleExtraCommand(interaction);
+    if (interaction.commandName === "help") return interaction.reply({ content: "**🤖 TILLBOT – Befehle**\n**KI:** /ask, /model\n**Support:** /report, /close, /add, Ticket-Auswahlmenü\n**Info:** /help, /ping, /status, /serverinfo, /userinfo, /avatar\n**Spaß:** /coinflip, /roll, /eightball\n**Community:** /poll, /suggest\n**Moderation:** /timeout, /clear\n**Admin:** /announce, /role-create, /role-edit, /role-add, /role-remove, /channel-create, /channel-lock, /welcome-test\nModerations- und Ticket-Verwaltungsbefehle benötigen passende Serverrechte.", ephemeral: true });
+    if (["ping","coinflip","roll","eightball","serverinfo","userinfo","avatar","poll","suggest","close","add","timeout","clear","role-create","role-edit","role-add","role-remove","channel-create","channel-lock","welcome-test","ticket-panel","status-panel"].includes(interaction.commandName)) return await handleExtraCommand(interaction);
     if (interaction.commandName === "announce") {
       if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild))
         return interaction.reply({ content: "Nur Server-Administratoren dürfen Ankündigungen senden.", ephemeral: true });
