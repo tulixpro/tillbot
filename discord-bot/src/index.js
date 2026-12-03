@@ -87,6 +87,33 @@ const commands = [
   new SlashCommandBuilder().setName("close").setDescription("Schließt ein Support-Ticket (im Ticket-Thread)"),
   new SlashCommandBuilder().setName("add").setDescription("Fügt ein Mitglied zu einem privaten Ticket hinzu")
     .addUserOption(o => o.setName("mitglied").setDescription("Mitglied hinzufügen").setRequired(true)),
+
+  new SlashCommandBuilder().setName("role-create").setDescription("Erstellt eine Rolle (nur Administratoren)")
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addStringOption(o => o.setName("name").setDescription("Name der neuen Rolle").setRequired(true).setMaxLength(80))
+    .addStringOption(o => o.setName("farbe").setDescription("Hex-Farbe, z. B. #5865F2").setRequired(false).setMaxLength(7)),
+  new SlashCommandBuilder().setName("role-edit").setDescription("Benennt eine verwaltbare Rolle um (nur Administratoren)")
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addRoleOption(o => o.setName("rolle").setDescription("Zu bearbeitende Rolle").setRequired(true))
+    .addStringOption(o => o.setName("name").setDescription("Neuer Rollenname").setRequired(true).setMaxLength(80)),
+  new SlashCommandBuilder().setName("role-add").setDescription("Gibt einem Mitglied eine Rolle (nur Administratoren)")
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addUserOption(o => o.setName("mitglied").setDescription("Mitglied").setRequired(true))
+    .addRoleOption(o => o.setName("rolle").setDescription("Rolle").setRequired(true)),
+  new SlashCommandBuilder().setName("role-remove").setDescription("Entfernt eine Rolle von einem Mitglied (nur Administratoren)")
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addUserOption(o => o.setName("mitglied").setDescription("Mitglied").setRequired(true))
+    .addRoleOption(o => o.setName("rolle").setDescription("Rolle").setRequired(true)),
+  new SlashCommandBuilder().setName("channel-create").setDescription("Erstellt einen Kanal (nur Administratoren)")
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addStringOption(o => o.setName("name").setDescription("Kanalname").setRequired(true).setMaxLength(90))
+    .addStringOption(o => o.setName("typ").setDescription("Text- oder Sprachkanal").setRequired(true)
+      .addChoices({name:"Text",value:"text"},{name:"Sprache",value:"voice"})),
+  new SlashCommandBuilder().setName("channel-lock").setDescription("Sperrt oder entsperrt den aktuellen Kanal (nur Administratoren)")
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addBooleanOption(o => o.setName("sperren").setDescription("True = sperren, False = entsperren").setRequired(true)),
+  new SlashCommandBuilder().setName("welcome-test").setDescription("Testet die Willkommensnachricht (nur Administratoren)")
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   new SlashCommandBuilder().setName("timeout").setDescription("Gibt einem Mitglied eine Auszeit (Moderation)")
     .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
     .addUserOption(o => o.setName("mitglied").setDescription("Mitglied").setRequired(true))
@@ -264,6 +291,64 @@ async function handleExtraCommand(interaction) {
     await channel.members.add(user.id);
     return interaction.reply({ content: "✅ " + user.toString() + " wurde zum Ticket hinzugefügt.", allowedMentions: { users: [user.id] } });
   }
+
+  if (["role-create","role-edit","role-add","role-remove","channel-create","channel-lock","welcome-test"].includes(name)) {
+    if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator))
+      return interaction.reply({ content: "⛔ Nur Server-Administratoren dürfen diese Aktion ausführen.", ephemeral: true });
+    const guild=interaction.guild;
+    if (!guild) return interaction.reply({content:"Dieser Befehl funktioniert nur auf einem Server.",ephemeral:true});
+    const me=await guild.members.fetchMe();
+    if (name==="role-create") {
+      if (!me.permissions.has(PermissionFlagsBits.ManageRoles)) return interaction.reply({content:"Mir fehlt die Berechtigung „Rollen verwalten“.",ephemeral:true});
+      const raw=interaction.options.getString("farbe") || "#5865F2";
+      if (!/^#[0-9a-fA-F]{6}$/.test(raw)) return interaction.reply({content:"Bitte nutze eine gültige Hex-Farbe wie #5865F2.",ephemeral:true});
+      const role=await guild.roles.create({name:interaction.options.getString("name",true),color:raw,reason:"TILLBOT Admin-Befehl"});
+      return interaction.reply({content:"✅ Rolle "+role.toString()+" wurde erstellt.",allowedMentions:{parse:[]}});
+    }
+    if (name==="role-edit") {
+      if (!me.permissions.has(PermissionFlagsBits.ManageRoles)) return interaction.reply({content:"Mir fehlt „Rollen verwalten“.",ephemeral:true});
+      const role=interaction.options.getRole("rolle",true);
+      if (role.managed || role.id===guild.id || role.position>=me.roles.highest.position)
+        return interaction.reply({content:"Diese Rolle kann ich wegen Discord-Rollenhierarchie oder Integration nicht bearbeiten.",ephemeral:true});
+      await role.setName(interaction.options.getString("name",true),"TILLBOT Admin-Befehl");
+      return interaction.reply({content:"✅ Rolle wurde umbenannt.",ephemeral:true});
+    }
+    if (name==="role-add" || name==="role-remove") {
+      if (!me.permissions.has(PermissionFlagsBits.ManageRoles)) return interaction.reply({content:"Mir fehlt „Rollen verwalten“.",ephemeral:true});
+      const role=interaction.options.getRole("rolle",true), user=interaction.options.getUser("mitglied",true);
+      if (role.managed || role.id===guild.id || role.position>=me.roles.highest.position)
+        return interaction.reply({content:"Diese Rolle liegt über meiner höchsten Rolle oder wird von einer Integration verwaltet.",ephemeral:true});
+      const member=await guild.members.fetch(user.id).catch(()=>null);
+      if (!member) return interaction.reply({content:"Mitglied nicht gefunden.",ephemeral:true});
+      if (!member.manageable) return interaction.reply({content:"Dieses Mitglied liegt in der Rollen-Hierarchie über mir oder ist nicht verwaltbar.",ephemeral:true});
+      if (name==="role-add") await member.roles.add(role,"TILLBOT Admin-Befehl");
+      else await member.roles.remove(role,"TILLBOT Admin-Befehl");
+      return interaction.reply({content:"✅ Rolle "+(name==="role-add"?"zugewiesen":"entfernt")+" für "+user.tag+".",ephemeral:true});
+    }
+    if (name==="channel-create") {
+      if (!me.permissions.has(PermissionFlagsBits.ManageChannels)) return interaction.reply({content:"Mir fehlt „Kanäle verwalten“.",ephemeral:true});
+      const channelName=interaction.options.getString("name",true).toLowerCase().replace(/[^a-z0-9-_]/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"").slice(0,90);
+      if (!channelName) return interaction.reply({content:"Bitte gib einen gültigen Kanalnamen ein.",ephemeral:true});
+      const type=interaction.options.getString("typ",true)==="voice"?ChannelType.GuildVoice:ChannelType.GuildText;
+      const channel=await guild.channels.create({name:channelName,type,reason:"TILLBOT Admin-Befehl"});
+      return interaction.reply({content:"✅ Kanal "+channel.toString()+" wurde erstellt.",allowedMentions:{parse:[]}});
+    }
+    if (name==="channel-lock") {
+      if (!me.permissions.has(PermissionFlagsBits.ManageChannels)) return interaction.reply({content:"Mir fehlt „Kanäle verwalten“.",ephemeral:true});
+      const channel=interaction.channel;
+      if (!channel?.permissionOverwrites) return interaction.reply({content:"Dieser Kanal kann nicht so gesperrt werden.",ephemeral:true});
+      const lock=interaction.options.getBoolean("sperren",true);
+      await channel.permissionOverwrites.edit(guild.roles.everyone,{SendMessages:lock?false:null,SendMessagesInThreads:lock?false:null},"TILLBOT Admin-Befehl");
+      return interaction.reply({content:lock?"🔒 Kanal für @everyone gesperrt.":"🔓 Kanalsperre für @everyone aufgehoben.",ephemeral:true});
+    }
+    if (name==="welcome-test") {
+      const channelId=process.env.WELCOME_CHANNEL_ID;
+      const channel=channelId?await client.channels.fetch(channelId).catch(()=>null):null;
+      if (!channel?.isTextBased()) return interaction.reply({content:"WELCOME_CHANNEL_ID fehlt oder ist ungültig.",ephemeral:true});
+      await channel.send({content:"👋 Willkommen auf **"+guild.name+"**! Schön, dass du da bist.",allowedMentions:{parse:[]}});
+      return interaction.reply({content:"✅ Test-Willkommensnachricht gesendet.",ephemeral:true});
+    }
+  }
   if (name === "timeout") {
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.ModerateMembers))
       return interaction.reply({ content: "Dafür fehlen dir die Moderationsrechte.", ephemeral: true });
@@ -308,8 +393,8 @@ client.on("interactionCreate", async interaction => {
     }
     if (interaction.commandName === "report") return await reportCommand(interaction);
     if (interaction.commandName === "status") return await statusCommand(interaction);
-    if (interaction.commandName === "help") return interaction.reply({ content: "**🤖 TILLBOT – Befehle**\n**KI:** /ask, /model\n**Support:** /report, /close, /add\n**Info:** /help, /ping, /status, /serverinfo, /userinfo, /avatar\n**Spaß:** /coinflip, /roll, /eightball\n**Community:** /poll, /suggest\n**Moderation:** /timeout, /clear\n**Admin:** /announce\nModerations- und Ticket-Verwaltungsbefehle benötigen passende Serverrechte.", ephemeral: true });
-    if (["ping","coinflip","roll","eightball","serverinfo","userinfo","avatar","poll","suggest","close","add","timeout","clear"].includes(interaction.commandName)) return await handleExtraCommand(interaction);
+    if (interaction.commandName === "help") return interaction.reply({ content: "**🤖 TILLBOT – Befehle**\n**KI:** /ask, /model\n**Support:** /report, /close, /add\n**Info:** /help, /ping, /status, /serverinfo, /userinfo, /avatar\n**Spaß:** /coinflip, /roll, /eightball\n**Community:** /poll, /suggest\n**Moderation:** /timeout, /clear\n**Admin:** /announce, /role-create, /role-edit, /role-add, /role-remove, /channel-create, /channel-lock, /welcome-test\nModerations- und Ticket-Verwaltungsbefehle benötigen passende Serverrechte.", ephemeral: true });
+    if (["ping","coinflip","roll","eightball","serverinfo","userinfo","avatar","poll","suggest","close","add","timeout","clear","role-create","role-edit","role-add","role-remove","channel-create","channel-lock","welcome-test"].includes(interaction.commandName)) return await handleExtraCommand(interaction);
     if (interaction.commandName === "announce") {
       if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild))
         return interaction.reply({ content: "Nur Server-Administratoren dürfen Ankündigungen senden.", ephemeral: true });
@@ -327,4 +412,16 @@ client.on("interactionCreate", async interaction => {
     else await interaction.reply({ content: message, ephemeral: true }).catch(() => {});
   }
 });
+
+client.on("guildMemberAdd", async member => {
+  const channelId=process.env.WELCOME_CHANNEL_ID;
+  if (!channelId) return;
+  const channel=await client.channels.fetch(channelId).catch(()=>null);
+  if (!channel?.isTextBased()) return;
+  await channel.send({
+    content:"👋 Willkommen "+member.toString() +" auf **"+member.guild.name+"**! Schön, dass du da bist. Lies bitte die Serverregeln und hab Spaß!",
+    allowedMentions:{users:[member.id]}
+  }).catch(error=>console.error("Welcome message failed:",error.message));
+});
+
 client.login(process.env.DISCORD_TOKEN);
