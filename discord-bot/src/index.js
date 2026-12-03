@@ -163,7 +163,6 @@ async function handleExtraCommand(interaction) {
     if (!g) return interaction.reply({ content: "Dieser Befehl funktioniert nur auf einem Server.", ephemeral: true });
     const owner = await g.fetchOwner().catch(() => null);
     const embed = new EmbedBuilder().setColor(memberColor(interaction)).setTitle("📊 " + g.name)
-      .setThumbnail(g.iconURL({ size: 256 }) || null)
       .addFields(
         { name: "Mitglieder", value: String(g.memberCount), inline: true },
         { name: "Erstellt", value: "<t:" + Math.floor(g.createdTimestamp / 1000) + ":D>", inline: true },
@@ -171,6 +170,7 @@ async function handleExtraCommand(interaction) {
         { name: "Kanäle", value: String(g.channels.cache.size), inline: true },
         { name: "Rollen", value: String(g.roles.cache.size), inline: true }
       );
+    if (g.iconURL({ size: 256 })) embed.setThumbnail(g.iconURL({ size: 256 }));
     return interaction.reply({ embeds: [embed] });
   }
   if (name === "userinfo") {
