@@ -2995,14 +2995,14 @@ body #systemNotice #systemNoticeText{display:block!important;flex:1 1 auto!impor
 body #systemNotice .noticeIcon{display:grid!important;place-items:center!important;flex:0 0 34px!important;width:34px!important;height:34px!important;border-radius:11px!important;background:rgba(100,190,255,.13)!important;color:#9bdcff!important;font-size:17px!important}
 body #systemNotice #dismissNotice{display:grid!important;place-items:center!important;flex:0 0 34px!important;width:34px!important;height:34px!important;margin:0 0 0 auto!important;padding:0!important;border:1px solid rgba(255,255,255,.15)!important;border-radius:10px!important;background:rgba(255,255,255,.08)!important;color:inherit!important;font-size:21px!important;line-height:1!important;cursor:pointer!important}
 body #systemNotice.hidden{display:none!important}
-body .securityBadge{position:fixed!important;left:12px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)!important;z-index:900!important;
-  max-width:min(440px,calc(100vw - 24px))!important;box-sizing:border-box!important;
+body .securityBadge{position:relative!important;left:auto!important;bottom:auto!important;z-index:1!important;display:block!important;
+  width:fit-content!important;max-width:min(440px,calc(100vw - 24px))!important;box-sizing:border-box!important;margin:16px auto!important;
   padding:8px 12px!important;border-radius:14px!important;white-space:normal!important;
-  line-height:1.35!important;font-size:11px!important;box-shadow:0 8px 24px rgba(0,0,0,.25)!important}
+  line-height:1.35!important;font-size:11px!important;box-shadow:0 8px 24px rgba(0,0,0,.18)!important}
 @keyframes tbNoticeEnter{from{opacity:0;translate:0 -7px}to{opacity:1;translate:0 0}}
 @media(max-width:600px){
  body #systemNotice.systemNotice:not(.hidden){top:calc(env(safe-area-inset-top,0px) + 8px)!important;width:calc(100vw - 20px)!important;padding:10px!important;gap:9px!important;font-size:13px!important;border-radius:13px!important}
  body #systemNotice .noticeIcon{flex-basis:30px!important;width:30px!important;height:30px!important}
- body .securityBadge{left:10px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)!important;max-width:calc(100vw - 20px)!important;padding:7px 10px!important;font-size:10px!important}
+ body .securityBadge{max-width:calc(100vw - 20px)!important;margin:14px auto!important;padding:7px 10px!important;font-size:10px!important}
 }
 @media(prefers-reduced-motion:reduce){body #systemNotice.systemNotice:not(.hidden){animation:none!important}}
