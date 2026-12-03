@@ -24,3 +24,64 @@
   .discordFloating,.discordFloatingIcon{border:1px solid ButtonText}
   :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid Highlight!important}
 }
+
+/* Tactile, predictable controls: clear focus, press and disabled states. */
+:where(button,.button,.primary,.secondaryButton,.discordPromoButton,.discordFloating){
+  min-height:42px;
+  touch-action:manipulation;
+  transition:
+    transform .16s cubic-bezier(.2,.8,.2,1),
+    box-shadow .18s ease,
+    background-color .18s ease,
+    border-color .18s ease,
+    filter .18s ease,
+    opacity .18s ease;
+}
+:where(button,.button,.primary,.secondaryButton,.discordPromoButton,.discordFloating):active:not(:disabled){
+  transform:translateY(1px) scale(.985);
+  filter:brightness(.96);
+}
+:where(button,.button,.primary,.secondaryButton,.discordPromoButton,.discordFloating):disabled{
+  cursor:not-allowed;
+  transform:none;
+  filter:saturate(.65);
+  opacity:.58;
+}
+@media(hover:hover) and (pointer:fine){
+  :where(button,.button,.primary,.secondaryButton,.discordPromoButton,.discordFloating):not(:disabled):hover{
+    filter:brightness(1.08);
+  }
+  #app .suggestions button:not(:disabled):hover,
+  #app .composerTools button:not(:disabled):hover{
+    transform:translateY(-2px);
+    box-shadow:0 7px 20px rgba(48,103,170,.2);
+  }
+}
+#app .composer button:focus-visible,
+#app .modelPickerBtn:focus-visible,
+#app #menu:focus-visible{
+  outline-offset:3px;
+  box-shadow:0 0 0 4px rgba(120,216,255,.16);
+}
+@media(max-width:640px){
+  #app .composerArea{
+    padding-bottom:max(12px,env(safe-area-inset-bottom));
+  }
+  #app .composer button{
+    min-width:44px;
+    min-height:44px;
+  }
+  #app .suggestions button{
+    min-height:42px;
+    padding:10px 14px;
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  #app .welcome{
+    animation:tbWelcomeIn .42s cubic-bezier(.2,.75,.25,1) both;
+  }
+  @keyframes tbWelcomeIn{
+    from{opacity:0;transform:translateY(12px) scale(.992);filter:blur(2px)}
+    to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+  }
+}
