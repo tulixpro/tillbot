@@ -166,6 +166,7 @@ const commands = [
     .addStringOption(o => o.setName("beschreibung").setDescription("Was ist passiert? Keine Passwörter oder privaten Daten.").setRequired(true).setMaxLength(1500)),
   new SlashCommandBuilder().setName("status").setDescription("Prüft den öffentlichen TILLBOT-Status"),
   new SlashCommandBuilder().setName("help").setDescription("Zeigt die TILLBOT-Bot-Befehle"),
+  new SlashCommandBuilder().setName("links").setDescription("Zeigt die offiziellen TILLBOT-Links"),
   new SlashCommandBuilder().setName("announce").setDescription("Sendet eine TILLBOT-Ankündigung (nur Admins)")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
     .addStringOption(o => o.setName("nachricht").setDescription("Ankündigungstext").setRequired(true).setMaxLength(1500)),
@@ -261,13 +262,13 @@ async function askGroq(prompt, model) {
   return data.choices?.[0]?.message?.content || "Ich konnte gerade keine Antwort erzeugen.";
 }
 async function askCommand(interaction) {
-  if (limited(interaction.user.id)) return interaction.reply({ content: "Du hast gerade viele Anfragen gesendet. Bitte warte eine Minute.", ephemeral: true });
+  if (limited(interaction.user.id)) return interaction.reply({ content: "Du hast gerade viele Anfragen gesendet. Bitte warte eine Minute.", flags: MessageFlags.Ephemeral });
   const model = interaction.options.getString("modell") || selectedModels.get(interaction.user.id) || MODELS[0].value;
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   try {
     const output = chunks(await askGroq(interaction.options.getString("frage", true), model));
     await interaction.editReply(output.shift());
-    for (const part of output) await interaction.followUp({ content: part, ephemeral: true });
+    for (const part of output) await interaction.followUp({ content: part, flags: MessageFlags.Ephemeral });
   } catch (error) {
     console.error("AI request failed:", error.message);
     await interaction.editReply("TILLBOT kann den KI-Dienst gerade nicht erreichen. Bitte später erneut versuchen oder /report nutzen.");
@@ -275,8 +276,8 @@ async function askCommand(interaction) {
 }
 async function reportCommand(interaction) {
   const channelId = process.env.SUPPORT_CHANNEL_ID;
-  if (!channelId) return interaction.reply({ content: "Der Support ist noch nicht eingerichtet. Bitte informiere das Server-Team.", ephemeral: true });
-  await interaction.deferReply({ ephemeral: true });
+  if (!channelId) return interaction.reply({ content: "Der Support ist noch nicht eingerichtet. Bitte informiere das Server-Team.", flags: MessageFlags.Ephemeral });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   try {
     const parent = await client.channels.fetch(channelId);
     if (!parent || !parent.isTextBased() || parent.isDMBased()) return interaction.editReply("Der konfigurierte Support-Kanal ist ungültig.");
@@ -303,7 +304,7 @@ async function reportCommand(interaction) {
   }
 }
 async function statusCommand(interaction) {
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   try {
     const base = (process.env.TILLBOT_API_URL || "https://tillbot.onrender.com").replace(/\/$/, "");
     const response = await fetch(base + "/api/status", { signal: AbortSignal.timeout(8000) });
@@ -319,11 +320,11 @@ function memberColor(interaction) {
 }
 async function handleExtraCommand(interaction) {
   const name = interaction.commandName;
-  if (name === "ping") return interaction.reply({ content: "🏓 Pong! Gateway: " + Math.round(client.ws.ping) + " ms.", ephemeral: true });
+  if (name === "ping") return interaction.reply({ content: "🏓 Pong! Gateway: " + Math.round(client.ws.ping) + " ms.", flags: MessageFlags.Ephemeral });
   if (name === "coinflip") return interaction.reply("🪙 Ergebnis: **" + (Math.random() < 0.5 ? "Kopf" : "Zahl") + "**!");
   if (name === "roll") {
     const min = interaction.options.getInteger("min") ?? 1, max = interaction.options.getInteger("max") ?? 100;
-    if (max < min) return interaction.reply({ content: "Die maximale Zahl muss mindestens so groß wie die minimale Zahl sein.", ephemeral: true });
+    if (max < min) return interaction.reply({ content: "Die maximale Zahl muss mindestens so groß wie die minimale Zahl sein.", flags: MessageFlags.Ephemeral });
     return interaction.reply("🎲 Du hast **" + (Math.floor(Math.random() * (max - min + 1)) + min) + "** gewürfelt.");
   }
   if (name === "eightball") {
@@ -332,7 +333,7 @@ async function handleExtraCommand(interaction) {
   }
   if (name === "serverinfo") {
     const g = interaction.guild;
-    if (!g) return interaction.reply({ content: "Dieser Befehl funktioniert nur auf einem Server.", ephemeral: true });
+    if (!g) return interaction.reply({ content: "Dieser Befehl funktioniert nur auf einem Server.", flags: MessageFlags.Ephemeral });
     const owner = await g.fetchOwner().catch(() => null);
     const embed = new EmbedBuilder().setColor(memberColor(interaction)).setTitle("📊 " + g.name)
       .addFields(
@@ -355,11 +356,11 @@ async function handleExtraCommand(interaction) {
         { name: "Account erstellt", value: "<t:" + Math.floor(user.createdTimestamp / 1000) + ":D>", inline: true },
         { name: "Serverbeitritt", value: member?.joinedTimestamp ? "<t:" + Math.floor(member.joinedTimestamp / 1000) + ":D>" : "Unbekannt", inline: true }
       );
-    return interaction.reply({ embeds: [embed], ephemeral: true });
+    return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
   }
   if (name === "avatar") {
     const user = interaction.options.getUser("mitglied") || interaction.user;
-    return interaction.reply({ content: user.displayAvatarURL({ size: 1024 }), ephemeral: true });
+    return interaction.reply({ content: user.displayAvatarURL({ size: 1024 }), flags: MessageFlags.Ephemeral });
   }
   if (name === "poll") {
     const question = interaction.options.getString("frage", true);
@@ -369,13 +370,13 @@ async function handleExtraCommand(interaction) {
   }
   if (name === "suggest") {
     const channelId = process.env.SUGGESTION_CHANNEL_ID;
-    if (!channelId) return interaction.reply({ content: "Der Vorschlagskanal ist noch nicht eingerichtet. Bitte informiere das Server-Team.", ephemeral: true });
+    if (!channelId) return interaction.reply({ content: "Der Vorschlagskanal ist noch nicht eingerichtet. Bitte informiere das Server-Team.", flags: MessageFlags.Ephemeral });
     const channel = await client.channels.fetch(channelId).catch(() => null);
-    if (!channel?.isTextBased()) return interaction.reply({ content: "Der konfigurierte Vorschlagskanal ist ungültig.", ephemeral: true });
+    if (!channel?.isTextBased()) return interaction.reply({ content: "Der konfigurierte Vorschlagskanal ist ungültig.", flags: MessageFlags.Ephemeral });
     const idea = interaction.options.getString("idee", true);
     const msg = await channel.send({ content: "💡 **Neuer Vorschlag**\n" + idea + "\n\nEingereicht von " + interaction.user.toString(), allowedMentions: { users: [] } });
     await msg.react("👍"); await msg.react("👎");
-    return interaction.reply({ content: "Danke! Dein Vorschlag wurde eingereicht: " + msg.url, ephemeral: true });
+    return interaction.reply({ content: "Danke! Dein Vorschlag wurde eingereicht: " + msg.url, flags: MessageFlags.Ephemeral });
   }
   if (name === "close") {
     const channel=interaction.channel;
@@ -414,7 +415,7 @@ async function handleExtraCommand(interaction) {
 
   if (["role-create","role-edit","role-add","role-remove","channel-create","channel-lock","welcome-test"].includes(name)) {
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator))
-      return interaction.reply({ content: "⛔ Nur Server-Administratoren dürfen diese Aktion ausführen.", ephemeral: true });
+      return interaction.reply({ content: "⛔ Nur Server-Administratoren dürfen diese Aktion ausführen.", flags: MessageFlags.Ephemeral });
     const guild=interaction.guild;
     if (!guild) return interaction.reply({content:"Dieser Befehl funktioniert nur auf einem Server.",ephemeral:true});
     const me=await guild.members.fetchMe();
@@ -481,23 +482,23 @@ async function handleExtraCommand(interaction) {
   }
   if (name === "timeout") {
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.ModerateMembers))
-      return interaction.reply({ content: "Dafür fehlen dir die Moderationsrechte.", ephemeral: true });
+      return interaction.reply({ content: "Dafür fehlen dir die Moderationsrechte.", flags: MessageFlags.Ephemeral });
     const user = interaction.options.getUser("mitglied", true);
     const minutes = interaction.options.getInteger("minuten", true);
     const reason = interaction.options.getString("grund") || "Kein Grund angegeben";
     const member = await interaction.guild.members.fetch(user.id).catch(() => null);
-    if (!member) return interaction.reply({ content: "Mitglied nicht gefunden.", ephemeral: true });
-    if (!member.moderatable) return interaction.reply({ content: "Dieses Mitglied kann ich aufgrund seiner Rollen oder Rechte nicht timeouten.", ephemeral: true });
+    if (!member) return interaction.reply({ content: "Mitglied nicht gefunden.", flags: MessageFlags.Ephemeral });
+    if (!member.moderatable) return interaction.reply({ content: "Dieses Mitglied kann ich aufgrund seiner Rollen oder Rechte nicht timeouten.", flags: MessageFlags.Ephemeral });
     await member.timeout(minutes * 60 * 1000, reason);
-    return interaction.reply({ content: "⏳ " + user.tag + " erhielt einen Timeout für " + minutes + " Minute(n).", ephemeral: true });
+    return interaction.reply({ content: "⏳ " + user.tag + " erhielt einen Timeout für " + minutes + " Minute(n).", flags: MessageFlags.Ephemeral });
   }
   if (name === "clear") {
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageMessages))
-      return interaction.reply({ content: "Dafür brauchst du „Nachrichten verwalten“.", ephemeral: true });
-    if (!interaction.channel?.bulkDelete) return interaction.reply({ content: "In diesem Kanal kann ich keine Nachrichten gesammelt löschen.", ephemeral: true });
+      return interaction.reply({ content: "Dafür brauchst du „Nachrichten verwalten“.", flags: MessageFlags.Ephemeral });
+    if (!interaction.channel?.bulkDelete) return interaction.reply({ content: "In diesem Kanal kann ich keine Nachrichten gesammelt löschen.", flags: MessageFlags.Ephemeral });
     const count = interaction.options.getInteger("anzahl", true);
     const deleted = await interaction.channel.bulkDelete(count, true);
-    return interaction.reply({ content: "🧹 " + deleted.size + " aktuelle Nachrichten gelöscht. Ältere Nachrichten überspringt Discord.", ephemeral: true });
+    return interaction.reply({ content: "🧹 " + deleted.size + " aktuelle Nachrichten gelöscht. Ältere Nachrichten überspringt Discord.", flags: MessageFlags.Ephemeral });
   }
 }
 
@@ -525,27 +526,28 @@ client.on("interactionCreate", async interaction => {
       const model = interaction.options.getString("modell", true);
       selectedModels.set(interaction.user.id, model);
       const label = MODELS.find(item => item.value === model)?.name || model;
-      return interaction.reply({ content: "Dein TILLBOT-Modell ist jetzt **" + label + "**.", ephemeral: true });
+      return interaction.reply({ content: "Dein TILLBOT-Modell ist jetzt **" + label + "**.", flags: MessageFlags.Ephemeral });
     }
     if (interaction.commandName === "report") return await reportCommand(interaction);
     if (interaction.commandName === "status") return await statusCommand(interaction);
-    if (interaction.commandName === "help") return interaction.reply({ content: "**🤖 TILLBOT – Befehle**\n**KI:** /ask, /model\n**Support:** /report, /close, /add, Ticket-Auswahlmenü\n**Info:** /help, /ping, /status, /serverinfo, /userinfo, /avatar\n**Spaß:** /coinflip, /roll, /eightball\n**Community:** /poll, /suggest\n**Moderation:** /timeout, /clear\n**Admin:** /announce, /role-create, /role-edit, /role-add, /role-remove, /channel-create, /channel-lock, /welcome-test\nModerations- und Ticket-Verwaltungsbefehle benötigen passende Serverrechte.", ephemeral: true });
+    if (interaction.commandName === "help") return interaction.reply({ content: "**🤖 TILLBOT – Befehle**\n**KI:** /ask, /model\n**Support:** /report, /close, /add, Ticket-Auswahlmenü\n**Info:** /help, /ping, /status, /serverinfo, /userinfo, /avatar\n**Spaß:** /coinflip, /roll, /eightball\n**Community:** /poll, /suggest\n**Moderation:** /timeout, /clear\n**Admin:** /announce, /role-create, /role-edit, /role-add, /role-remove, /channel-create, /channel-lock, /welcome-test\nModerations- und Ticket-Verwaltungsbefehle benötigen passende Serverrechte.", flags: MessageFlags.Ephemeral });
     if (["ping","coinflip","roll","eightball","serverinfo","userinfo","avatar","poll","suggest","close","add","timeout","clear","role-create","role-edit","role-add","role-remove","channel-create","channel-lock","welcome-test","ticket-panel","status-panel"].includes(interaction.commandName)) return await handleExtraCommand(interaction);
+    if (interaction.commandName === "links") return interaction.reply({ content: "**TILLBOT – offizielle Links**\n🌐 Website: https://tulixpro.github.io/tillbot/\n💬 Discord: https://discord.gg/hA2d935ua\n📘 Tutorial: https://tulixpro.github.io/tillbot/tutorial.html", flags: MessageFlags.Ephemeral });
     if (interaction.commandName === "announce") {
       if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild))
-        return interaction.reply({ content: "Nur Server-Administratoren dürfen Ankündigungen senden.", ephemeral: true });
+        return interaction.reply({ content: "Nur Server-Administratoren dürfen Ankündigungen senden.", flags: MessageFlags.Ephemeral });
       const channelId = process.env.ANNOUNCEMENT_CHANNEL_ID;
-      if (!channelId) return interaction.reply({ content: "ANNOUNCEMENT_CHANNEL_ID ist noch nicht eingerichtet.", ephemeral: true });
+      if (!channelId) return interaction.reply({ content: "ANNOUNCEMENT_CHANNEL_ID ist noch nicht eingerichtet.", flags: MessageFlags.Ephemeral });
       const channel = await client.channels.fetch(channelId);
-      if (!channel?.isTextBased()) return interaction.reply({ content: "Der Ankündigungskanal ist ungültig.", ephemeral: true });
+      if (!channel?.isTextBased()) return interaction.reply({ content: "Der Ankündigungskanal ist ungültig.", flags: MessageFlags.Ephemeral });
       await channel.send({ content: "📢 **TILLBOT-Ankündigung**\n" + interaction.options.getString("nachricht", true), allowedMentions: { parse: [] } });
-      return interaction.reply({ content: "Die Ankündigung wurde gesendet.", ephemeral: true });
+      return interaction.reply({ content: "Die Ankündigung wurde gesendet.", flags: MessageFlags.Ephemeral });
     }
   } catch (error) {
     console.error("Command failed:", interaction.commandName, error.message);
     const message = "Bei diesem Befehl ist ein Fehler aufgetreten. Bitte versuche es später erneut.";
-    if (interaction.deferred || interaction.replied) await interaction.followUp({ content: message, ephemeral: true }).catch(() => {});
-    else await interaction.reply({ content: message, ephemeral: true }).catch(() => {});
+    if (interaction.deferred || interaction.replied) await interaction.followUp({ content: message, flags: MessageFlags.Ephemeral }).catch(() => {});
+    else await interaction.reply({ content: message, flags: MessageFlags.Ephemeral }).catch(() => {});
   }
 });
 
