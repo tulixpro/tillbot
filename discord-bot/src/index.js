@@ -1,5 +1,5 @@
 require("dotenv").config();
-const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, PermissionFlagsBits, ChannelType } = require("discord.js");
+const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, PermissionFlagsBits, ChannelType, EmbedBuilder } = require("discord.js");
 for (const key of ["DISCORD_TOKEN", "DISCORD_CLIENT_ID", "GROQ_API_KEY"]) {
   if (!process.env[key]) { console.error("Missing required environment variable:", key); process.exit(1); }
 }
@@ -27,7 +27,35 @@ const commands = [
   new SlashCommandBuilder().setName("help").setDescription("Zeigt die TILLBOT-Bot-Befehle"),
   new SlashCommandBuilder().setName("announce").setDescription("Sendet eine TILLBOT-Ankündigung (nur Admins)")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-    .addStringOption(o => o.setName("nachricht").setDescription("Ankündigungstext").setRequired(true).setMaxLength(1500))
+    .addStringOption(o => o.setName("nachricht").setDescription("Ankündigungstext").setRequired(true).setMaxLength(1500)),
+
+  new SlashCommandBuilder().setName("ping").setDescription("Zeigt die Bot-Latenz"),
+  new SlashCommandBuilder().setName("coinflip").setDescription("Wirft eine virtuelle Münze"),
+  new SlashCommandBuilder().setName("roll").setDescription("Würfelt eine Zahl")
+    .addIntegerOption(o => o.setName("min").setDescription("Kleinste Zahl").setRequired(false).setMinValue(1).setMaxValue(1000000))
+    .addIntegerOption(o => o.setName("max").setDescription("Größte Zahl").setRequired(false).setMinValue(1).setMaxValue(1000000)),
+  new SlashCommandBuilder().setName("eightball").setDescription("Frage die magische 8-Ball-Kugel")
+    .addStringOption(o => o.setName("frage").setDescription("Deine Frage").setRequired(true).setMaxLength(300)),
+  new SlashCommandBuilder().setName("serverinfo").setDescription("Zeigt Infos über diesen Server"),
+  new SlashCommandBuilder().setName("userinfo").setDescription("Zeigt Infos über ein Mitglied")
+    .addUserOption(o => o.setName("mitglied").setDescription("Mitglied (optional)").setRequired(false)),
+  new SlashCommandBuilder().setName("avatar").setDescription("Zeigt den Avatar eines Mitglieds")
+    .addUserOption(o => o.setName("mitglied").setDescription("Mitglied (optional)").setRequired(false)),
+  new SlashCommandBuilder().setName("poll").setDescription("Erstellt eine Ja/Nein-Umfrage")
+    .addStringOption(o => o.setName("frage").setDescription("Umfragefrage").setRequired(true).setMaxLength(250)),
+  new SlashCommandBuilder().setName("suggest").setDescription("Schlägt dem Team eine Idee vor")
+    .addStringOption(o => o.setName("idee").setDescription("Deine Idee").setRequired(true).setMaxLength(1000)),
+  new SlashCommandBuilder().setName("close").setDescription("Schließt ein Support-Ticket (im Ticket-Thread)"),
+  new SlashCommandBuilder().setName("add").setDescription("Fügt ein Mitglied zu einem privaten Ticket hinzu")
+    .addUserOption(o => o.setName("mitglied").setDescription("Mitglied hinzufügen").setRequired(true)),
+  new SlashCommandBuilder().setName("timeout").setDescription("Gibt einem Mitglied eine Auszeit (Moderation)")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
+    .addUserOption(o => o.setName("mitglied").setDescription("Mitglied").setRequired(true))
+    .addIntegerOption(o => o.setName("minuten").setDescription("Dauer in Minuten (1–10080)").setRequired(true).setMinValue(1).setMaxValue(10080))
+    .addStringOption(o => o.setName("grund").setDescription("Grund (optional)").setRequired(false).setMaxLength(300)),
+  new SlashCommandBuilder().setName("clear").setDescription("Löscht bis zu 50 aktuelle Nachrichten")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
+    .addIntegerOption(o => o.setName("anzahl").setDescription("Anzahl (2–50)").setRequired(true).setMinValue(2).setMaxValue(50))
 ];
 function limited(id) {
   const now = Date.now(), recent = (requestTimes.get(id) || []).filter(t => now - t < 60000);
@@ -106,13 +134,119 @@ async function statusCommand(interaction) {
   await interaction.deferReply({ ephemeral: true });
   try {
     const base = (process.env.TILLBOT_API_URL || "https://tillbot.onrender.com").replace(/\/$/, "");
-    const response = await fetch(base + "/api/maintenance", { signal: AbortSignal.timeout(8000) });
+    const response = await fetch(base + "/api/status", { signal: AbortSignal.timeout(8000) });
     const data = await response.json();
-    await interaction.editReply(response.ok
-      ? (data.enabled ? "🟠 TILLBOT meldet Wartungsmodus: " + (data.message || "Wartungsarbeiten") : "🟢 TILLBOT meldet: kein Wartungsmodus aktiv.")
-      : "🟠 Status konnte nicht gelesen werden (HTTP " + response.status + ").");
+    await interaction.editReply(response.ok && data.online
+      ? "🟢 TILLBOT-Backend ist erreichbar (" + (data.name || "online") + ")."
+      : "🟠 Backend antwortet, meldet aber keinen Online-Status (HTTP " + response.status + ").");
   } catch { await interaction.editReply("🔴 TILLBOT-Backend ist momentan nicht erreichbar."); }
 }
+
+function memberColor(interaction) {
+  return interaction.guild?.members.me?.displayColor || 0x5865f2;
+}
+async function handleExtraCommand(interaction) {
+  const name = interaction.commandName;
+  if (name === "ping") return interaction.reply({ content: "🏓 Pong! Gateway: " + Math.round(client.ws.ping) + " ms.", ephemeral: true });
+  if (name === "coinflip") return interaction.reply("🪙 Ergebnis: **" + (Math.random() < 0.5 ? "Kopf" : "Zahl") + "**!");
+  if (name === "roll") {
+    const min = interaction.options.getInteger("min") ?? 1, max = interaction.options.getInteger("max") ?? 100;
+    if (max < min) return interaction.reply({ content: "Die maximale Zahl muss mindestens so groß wie die minimale Zahl sein.", ephemeral: true });
+    return interaction.reply("🎲 Du hast **" + (Math.floor(Math.random() * (max - min + 1)) + min) + "** gewürfelt.");
+  }
+  if (name === "eightball") {
+    const answers = ["Ja, definitiv!", "Sieht gut aus.", "Darauf kannst du zählen.", "Vielleicht.", "Frag später noch einmal.", "Eher nicht.", "Meine Antwort ist nein.", "Das ist gerade schwer zu sagen."];
+    return interaction.reply("🎱 " + answers[Math.floor(Math.random() * answers.length)]);
+  }
+  if (name === "serverinfo") {
+    const g = interaction.guild;
+    if (!g) return interaction.reply({ content: "Dieser Befehl funktioniert nur auf einem Server.", ephemeral: true });
+    const owner = await g.fetchOwner().catch(() => null);
+    const embed = new EmbedBuilder().setColor(memberColor(interaction)).setTitle("📊 " + g.name)
+      .setThumbnail(g.iconURL({ size: 256 }) || null)
+      .addFields(
+        { name: "Mitglieder", value: String(g.memberCount), inline: true },
+        { name: "Erstellt", value: "<t:" + Math.floor(g.createdTimestamp / 1000) + ":D>", inline: true },
+        { name: "Besitzer", value: owner ? owner.user.tag : "Unbekannt", inline: true },
+        { name: "Kanäle", value: String(g.channels.cache.size), inline: true },
+        { name: "Rollen", value: String(g.roles.cache.size), inline: true }
+      );
+    return interaction.reply({ embeds: [embed] });
+  }
+  if (name === "userinfo") {
+    const user = interaction.options.getUser("mitglied") || interaction.user;
+    const member = await interaction.guild.members.fetch(user.id).catch(() => null);
+    const embed = new EmbedBuilder().setColor(memberColor(interaction)).setTitle("👤 " + user.tag)
+      .setThumbnail(user.displayAvatarURL({ size: 256 }))
+      .addFields(
+        { name: "User-ID", value: user.id },
+        { name: "Account erstellt", value: "<t:" + Math.floor(user.createdTimestamp / 1000) + ":D>", inline: true },
+        { name: "Serverbeitritt", value: member?.joinedTimestamp ? "<t:" + Math.floor(member.joinedTimestamp / 1000) + ":D>" : "Unbekannt", inline: true }
+      );
+    return interaction.reply({ embeds: [embed], ephemeral: true });
+  }
+  if (name === "avatar") {
+    const user = interaction.options.getUser("mitglied") || interaction.user;
+    return interaction.reply({ content: user.displayAvatarURL({ size: 1024 }), ephemeral: true });
+  }
+  if (name === "poll") {
+    const question = interaction.options.getString("frage", true);
+    const message = await interaction.reply({ content: "📊 **" + question + "**\n👍 Ja · 👎 Nein", fetchReply: true });
+    await message.react("👍"); await message.react("👎");
+    return;
+  }
+  if (name === "suggest") {
+    const channelId = process.env.SUGGESTION_CHANNEL_ID;
+    if (!channelId) return interaction.reply({ content: "Der Vorschlagskanal ist noch nicht eingerichtet. Bitte informiere das Server-Team.", ephemeral: true });
+    const channel = await client.channels.fetch(channelId).catch(() => null);
+    if (!channel?.isTextBased()) return interaction.reply({ content: "Der konfigurierte Vorschlagskanal ist ungültig.", ephemeral: true });
+    const idea = interaction.options.getString("idee", true);
+    const msg = await channel.send({ content: "💡 **Neuer Vorschlag**\n" + idea + "\n\nEingereicht von " + interaction.user.toString(), allowedMentions: { users: [] } });
+    await msg.react("👍"); await msg.react("👎");
+    return interaction.reply({ content: "Danke! Dein Vorschlag wurde eingereicht: " + msg.url, ephemeral: true });
+  }
+  if (name === "close") {
+    const channel = interaction.channel;
+    if (!channel?.isThread() || channel.type !== ChannelType.PrivateThread)
+      return interaction.reply({ content: "Nutze /close direkt im privaten Support-Ticket.", ephemeral: true });
+    const canManage = interaction.memberPermissions?.has(PermissionFlagsBits.ManageThreads);
+    const isTicketMember = await channel.members.fetch(interaction.user.id).then(() => true).catch(() => false);
+    if (!canManage && !isTicketMember) return interaction.reply({ content: "Du bist nicht Mitglied dieses Tickets.", ephemeral: true });
+    await interaction.reply({ content: "🔒 Dieses Ticket wird geschlossen." });
+    return channel.setArchived(true, "Support-Ticket geschlossen");
+  }
+  if (name === "add") {
+    const channel = interaction.channel;
+    if (!channel?.isThread() || channel.type !== ChannelType.PrivateThread)
+      return interaction.reply({ content: "Nutze /add direkt im privaten Support-Ticket.", ephemeral: true });
+    if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageThreads))
+      return interaction.reply({ content: "Dafür brauchst du die Berechtigung „Threads verwalten“.", ephemeral: true });
+    const user = interaction.options.getUser("mitglied", true);
+    await channel.members.add(user.id);
+    return interaction.reply({ content: "✅ " + user.toString() + " wurde zum Ticket hinzugefügt.", allowedMentions: { users: [user.id] } });
+  }
+  if (name === "timeout") {
+    if (!interaction.memberPermissions?.has(PermissionFlagsBits.ModerateMembers))
+      return interaction.reply({ content: "Dafür fehlen dir die Moderationsrechte.", ephemeral: true });
+    const user = interaction.options.getUser("mitglied", true);
+    const minutes = interaction.options.getInteger("minuten", true);
+    const reason = interaction.options.getString("grund") || "Kein Grund angegeben";
+    const member = await interaction.guild.members.fetch(user.id).catch(() => null);
+    if (!member) return interaction.reply({ content: "Mitglied nicht gefunden.", ephemeral: true });
+    if (!member.moderatable) return interaction.reply({ content: "Dieses Mitglied kann ich aufgrund seiner Rollen oder Rechte nicht timeouten.", ephemeral: true });
+    await member.timeout(minutes * 60 * 1000, reason);
+    return interaction.reply({ content: "⏳ " + user.tag + " erhielt einen Timeout für " + minutes + " Minute(n).", ephemeral: true });
+  }
+  if (name === "clear") {
+    if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageMessages))
+      return interaction.reply({ content: "Dafür brauchst du „Nachrichten verwalten“.", ephemeral: true });
+    if (!interaction.channel?.bulkDelete) return interaction.reply({ content: "In diesem Kanal kann ich keine Nachrichten gesammelt löschen.", ephemeral: true });
+    const count = interaction.options.getInteger("anzahl", true);
+    const deleted = await interaction.channel.bulkDelete(count, true);
+    return interaction.reply({ content: "🧹 " + deleted.size + " aktuelle Nachrichten gelöscht. Ältere Nachrichten überspringt Discord.", ephemeral: true });
+  }
+}
+
 client.once("ready", async () => {
   console.log("TILLBOT Discord online as " + client.user.tag);
   const rest = new REST({ version: "10" }).setToken(process.env.DISCORD_TOKEN);
@@ -135,7 +269,8 @@ client.on("interactionCreate", async interaction => {
     }
     if (interaction.commandName === "report") return await reportCommand(interaction);
     if (interaction.commandName === "status") return await statusCommand(interaction);
-    if (interaction.commandName === "help") return interaction.reply({ content: "**TILLBOT-Befehle**\n/ask – KI ausprobieren\n/model – Modell wählen\n/report – Fehler melden und privates Ticket öffnen\n/status – Wartungsstatus prüfen\n/announce – Admin-Ankündigung senden", ephemeral: true });
+    if (interaction.commandName === "help") return interaction.reply({ content: "**🤖 TILLBOT – Befehle**\n**KI:** /ask, /model\n**Support:** /report, /close, /add\n**Info:** /help, /ping, /status, /serverinfo, /userinfo, /avatar\n**Spaß:** /coinflip, /roll, /eightball\n**Community:** /poll, /suggest\n**Moderation:** /timeout, /clear\n**Admin:** /announce\nModerations- und Ticket-Verwaltungsbefehle benötigen passende Serverrechte.", ephemeral: true });
+    if (["ping","coinflip","roll","eightball","serverinfo","userinfo","avatar","poll","suggest","close","add","timeout","clear"].includes(interaction.commandName)) return await handleExtraCommand(interaction);
     if (interaction.commandName === "announce") {
       if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild))
         return interaction.reply({ content: "Nur Server-Administratoren dürfen Ankündigungen senden.", ephemeral: true });
