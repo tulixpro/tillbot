@@ -114,7 +114,7 @@ async function refreshStatusPanel() {
   try {
     const [statusRes,noticeRes]=await Promise.all([fetch(base+"/api/status",{signal:AbortSignal.timeout(7000)}),fetch(base+"/api/notifications",{signal:AbortSignal.timeout(7000)})]);
     const data=await statusRes.json().catch(()=>({})), notices=await noticeRes.json().catch(()=>({}));
-    status=statusRes.ok&&data.online?"🟢 Online":"🔴 Offline / eingeschränkt"; notice=notices.notice||notices.announcement||"Keine aktuelle Störungsmeldung.";
+    status=statusRes.ok&&data.online?"🟢 Online":"🔴 Offline / eingeschränkt"; notice=notices.notice||notices.announcement||"Keine aktuelle Störungsmeldung."; if(notices.category==="maintenance")status="🟠 Wartungsmodus";
   } catch {}
   const embed=new EmbedBuilder().setColor(status.startsWith("🟢")?0x2ecc71:0xe74c3c).setTitle("📡 TILLBOT – Live-Status")
     .setDescription("**Backend:** "+status+"\n**Aktuelle Meldung:** "+String(notice).slice(0,900)).setFooter({text:"TILLBOT Live-Status • Automatisch aktualisiert"});
@@ -159,7 +159,7 @@ const commands = [
   new SlashCommandBuilder().setName("status").setDescription("Prüft den öffentlichen TILLBOT-Status"),
   new SlashCommandBuilder().setName("help").setDescription("Zeigt die TILLBOT-Bot-Befehle"),
   new SlashCommandBuilder().setName("announce").setDescription("Sendet eine TILLBOT-Ankündigung (nur Admins)")
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
     .addStringOption(o => o.setName("nachricht").setDescription("Ankündigungstext").setRequired(true).setMaxLength(1500)),
 
   new SlashCommandBuilder().setName("ticket-panel").setDescription("Erstellt/aktualisiert das Ticket-Auswahlmenü (nur Admins)")
@@ -370,24 +370,38 @@ async function handleExtraCommand(interaction) {
     return interaction.reply({ content: "Danke! Dein Vorschlag wurde eingereicht: " + msg.url, ephemeral: true });
   }
   if (name === "close") {
-    const channel = interaction.channel;
-    if (!channel?.isThread() || channel.type !== ChannelType.PrivateThread)
-      return interaction.reply({ content: "Nutze /close direkt im privaten Support-Ticket.", ephemeral: true });
-    const canManage = interaction.memberPermissions?.has(PermissionFlagsBits.ManageThreads);
-    const isTicketMember = await channel.members.fetch(interaction.user.id).then(() => true).catch(() => false);
-    if (!canManage && !isTicketMember) return interaction.reply({ content: "Du bist nicht Mitglied dieses Tickets.", ephemeral: true });
-    await interaction.reply({ content: "🔒 Dieses Ticket wird geschlossen." });
-    return channel.setArchived(true, "Support-Ticket geschlossen");
+    const channel=interaction.channel;
+    if(channel?.type===ChannelType.GuildText && String(channel.topic||"").startsWith("tillbot-ticket:")) {
+      const match=String(channel.topic).match(/^tillbot-ticket:(\\d+):([a-z]+):open$/);
+      const isOwner=match && match[1]===interaction.user.id;
+      const isAdmin=interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
+      if(!isOwner&&!isAdmin)return interaction.reply({content:"Nur der Ticket-Ersteller oder ein Administrator kann dieses Ticket schließen.",ephemeral:true});
+      await channel.setTopic(String(channel.topic).replace(/:open$/u,":closed"),"TILLBOT Ticket geschlossen");
+      await channel.permissionOverwrites.edit(match[1],{SendMessages:false},"Ticket geschlossen");
+      await interaction.reply({content:"🔒 Dieses Ticket wurde geschlossen. Ein Admin kann es bei Bedarf wieder öffnen."});
+      return;
+    }
+    if(!channel?.isThread() || channel.type!==ChannelType.PrivateThread)
+      return interaction.reply({content:"Nutze /close direkt in deinem Support-Ticket.",ephemeral:true});
+    const canManage=interaction.memberPermissions?.has(PermissionFlagsBits.ManageThreads);
+    const isTicketMember=await channel.members.fetch(interaction.user.id).then(()=>true).catch(()=>false);
+    if(!canManage&&!isTicketMember)return interaction.reply({content:"Du bist nicht Mitglied dieses Tickets.",ephemeral:true});
+    await interaction.reply({content:"🔒 Dieses Ticket wird geschlossen."});
+    return channel.setArchived(true,"Support-Ticket geschlossen");
   }
   if (name === "add") {
-    const channel = interaction.channel;
-    if (!channel?.isThread() || channel.type !== ChannelType.PrivateThread)
-      return interaction.reply({ content: "Nutze /add direkt im privaten Support-Ticket.", ephemeral: true });
-    if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageThreads))
-      return interaction.reply({ content: "Dafür brauchst du die Berechtigung „Threads verwalten“.", ephemeral: true });
-    const user = interaction.options.getUser("mitglied", true);
+    const channel=interaction.channel;
+    const canManage=interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)||interaction.memberPermissions?.has(PermissionFlagsBits.ManageThreads);
+    if(!canManage)return interaction.reply({content:"Dafür brauchst du Administrator- oder Threads-verwalten-Rechte.",ephemeral:true});
+    const user=interaction.options.getUser("mitglied",true);
+    if(channel?.type===ChannelType.GuildText && String(channel.topic||"").startsWith("tillbot-ticket:")) {
+      await channel.permissionOverwrites.edit(user.id,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true},"Mitglied zum TILLBOT Ticket hinzugefügt");
+      return interaction.reply({content:"✅ "+user.toString()+" wurde zum Ticket hinzugefügt.",allowedMentions:{users:[user.id]}});
+    }
+    if(!channel?.isThread()||channel.type!==ChannelType.PrivateThread)
+      return interaction.reply({content:"Nutze /add direkt in einem Support-Ticket.",ephemeral:true});
     await channel.members.add(user.id);
-    return interaction.reply({ content: "✅ " + user.toString() + " wurde zum Ticket hinzugefügt.", allowedMentions: { users: [user.id] } });
+    return interaction.reply({content:"✅ "+user.toString()+" wurde zum Ticket hinzugefügt.",allowedMentions:{users:[user.id]}});
   }
 
   if (["role-create","role-edit","role-add","role-remove","channel-create","channel-lock","welcome-test"].includes(name)) {
