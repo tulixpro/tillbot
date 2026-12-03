@@ -13,7 +13,7 @@ const allowed = new Set(configured.length ? configured : DEFAULT_MODELS.map(x =>
 const MODELS = DEFAULT_MODELS.filter(x => allowed.has(x.value));
 if (!MODELS.length) throw new Error("No supported model is allowed.");
 // Message-content intent is required for duplicate/spam detection. Enable it in the Discord Developer Portal.
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] });
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildMembers, GatewayIntentBits.MessageContent] });
 const spamHistory = new Map();
 const invitePattern = /(?:discord\\.gg\\/|discord(?:app)?\\.com\\/invite\\/)[a-z0-9-]+/i;
 function isStaff(member) {
