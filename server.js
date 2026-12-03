@@ -99,10 +99,11 @@ async function auth(req, res, next) {
   try {
     const raw = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
     const payload = jwt.verify(raw, TOKEN_SECRET, { algorithms: ["HS256"] });
-    const { rows } = await pool.query("SELECT id, username, role, token_version FROM users WHERE id = $1", [Number(payload.sub)]); const user = rows[0];
+    const { rows } = await pool.query("SELECT id, username, role, token_version, premium_active, premium_until FROM users WHERE id = $1", [Number(payload.sub)]); const user = rows[0];
     if (!user) return res.status(401).json({ error: "Konto nicht gefunden" });
     // Password changes increment token_version, immediately revoking every existing session.
     if (Number(payload.ver || 0) !== Number(user.token_version || 0)) return res.status(401).json({ error: "Sitzung abgelaufen. Bitte erneut anmelden." });
+    user.premium = !!user.premium_active && (!user.premium_until || new Date(user.premium_until).getTime() > Date.now());
     req.user = user;
     next();
   } catch {
@@ -286,6 +287,61 @@ app.post("/api/admin/bootstrap", auth, rateLimit({ windowMs: 15 * 60_000, limit:
   res.json({ ok: true, message: "Admin aktiviert. Bitte neu anmelden." });
 });
 
+
+// TILLBOT Premium: codes are random, stored only as SHA-256 hashes, and single-use.
+const premiumCodeHash = code => crypto.createHash("sha256").update(String(code).trim().toUpperCase()).digest("hex");
+app.get("/api/premium/status", auth, async (req,res)=>{
+  res.set("Cache-Control","no-store").json({premium:!!req.user.premium,until:req.user.premium?req.user.premium_until:null});
+});
+app.post("/api/premium/redeem", auth, rateLimit({windowMs:15*60_000,limit:8,standardHeaders:true,legacyHeaders:false,message:{error:"Zu viele Code-Versuche. Bitte später erneut versuchen."}}), async(req,res)=>{
+  const code=String(req.body?.code||"").trim().toUpperCase();
+  if(!/^[A-F0-9]{18}$/.test(code))return res.status(400).json({error:"Bitte gib einen gültigen Premium-Code ein."});
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const found=await client.query("SELECT id,duration_days,expires_at,redeemed_at FROM premium_codes WHERE code_hash=$1 FOR UPDATE",[premiumCodeHash(code)]);
+    const row=found.rows[0];
+    if(!row){await client.query("ROLLBACK");return res.status(400).json({error:"Dieser Premium-Code ist ungültig."})}
+    if(row.redeemed_at){await client.query("ROLLBACK");return res.status(409).json({error:"Dieser Premium-Code wurde bereits eingelöst."})}
+    if(row.expires_at&&new Date(row.expires_at)<=new Date()){await client.query("ROLLBACK");return res.status(410).json({error:"Dieser Premium-Code ist abgelaufen."})}
+    const updated=await client.query(
+      `UPDATE users SET premium_active=TRUE,
+       premium_until=CASE WHEN premium_active=TRUE AND premium_until IS NULL THEN NULL
+         ELSE GREATEST(COALESCE(premium_until,NOW()),NOW()) + ($2 * INTERVAL '1 day') END
+       WHERE id=$1 RETURNING premium_until`,
+      [req.user.id,row.duration_days]
+    );
+    await client.query("UPDATE premium_codes SET redeemed_by=$1,redeemed_at=NOW() WHERE id=$2",[req.user.id,row.id]);
+    await client.query("COMMIT");
+    res.set("Cache-Control","no-store").json({ok:true,premium:true,until:updated.rows[0]?.premium_until||null,message:"TILLBOT Premium wurde aktiviert. Viel Freude!"});
+  }catch(error){await client.query("ROLLBACK").catch(()=>{});console.error("Premium redemption failed:",error.code||"database_error");res.status(503).json({error:"Der Code konnte gerade nicht eingelöst werden. Bitte versuche es später erneut."})}
+  finally{client.release()}
+});
+app.post("/api/admin/premium-codes",auth,admin,rateLimit({windowMs:60*60_000,limit:20,standardHeaders:true,legacyHeaders:false}),async(req,res)=>{
+  const days=Number(req.body?.days);
+  if(!Number.isInteger(days)||days<1||days>3650)return res.status(400).json({error:"Die Laufzeit muss zwischen 1 und 3650 Tagen liegen."});
+  const code=crypto.randomBytes(9).toString("hex").toUpperCase();
+  const validForDays=Math.max(1,Math.min(3650,Number(req.body?.validForDays)||90));
+  await pool.query("INSERT INTO premium_codes(code_hash,duration_days,expires_at,created_by) VALUES($1,$2,NOW()+($3 * INTERVAL '1 day'),$4)",[premiumCodeHash(code),days,validForDays,req.user.id]);
+  res.status(201).set("Cache-Control","no-store").json({ok:true,code,durationDays:days,validForDays,message:"Code wird nur jetzt vollständig angezeigt. Bitte sicher weitergeben."});
+});
+app.put("/api/admin/users/:id/premium",auth,admin,async(req,res)=>{
+  const id=Number(req.params.id),days=Number(req.body?.days);
+  if(!Number.isSafeInteger(id)||id<1||!Number.isInteger(days)||days<0||days>3650)return res.status(400).json({error:"Ungültige Benutzer-ID oder Laufzeit (0–3650 Tage)."});
+  const result=days===0
+    ?await pool.query("UPDATE users SET premium_active=TRUE,premium_until=NULL WHERE id=$1 RETURNING id,username,premium_active,premium_until",[id])
+    :await pool.query("UPDATE users SET premium_active=TRUE,premium_until=GREATEST(COALESCE(premium_until,NOW()),NOW())+($2 * INTERVAL '1 day') WHERE id=$1 RETURNING id,username,premium_active,premium_until",[id,days]);
+  if(!result.rows[0])return res.status(404).json({error:"Benutzer nicht gefunden."});
+  res.set("Cache-Control","no-store").json({user:result.rows[0]});
+});
+app.delete("/api/admin/users/:id/premium",auth,admin,async(req,res)=>{
+  const id=Number(req.params.id);
+  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:"Ungültige Benutzer-ID."});
+  const result=await pool.query("UPDATE users SET premium_active=FALSE,premium_until=NULL WHERE id=$1 RETURNING id,username,premium_active,premium_until",[id]);
+  if(!result.rows[0])return res.status(404).json({error:"Benutzer nicht gefunden."});
+  res.json({user:result.rows[0]});
+});
+
 app.get("/api/me", auth, (req, res) => res.json({ user: req.user }));
 
 const availableGroqModels=()=>[...new Set(["openai/gpt-oss-120b","openai/gpt-oss-20b","qwen/qwen3.8-27b",...(process.env.GROQ_ALLOWED_MODELS||"").split(",").map(x=>x.trim()).filter(Boolean)])].filter(x=>x&&x!=="llama-3.3-70b-versatile").slice(0,12);
@@ -464,7 +520,7 @@ app.delete("/api/chats/:id", auth, async (req, res) => {
 
 // Admin user management (role changes are server-authorized).
 app.get("/api/admin/users", auth, admin, async (_req,res)=>{
- const {rows}=await pool.query("SELECT id,username,role,created_at,email_verified FROM users ORDER BY id ASC LIMIT 500");
+ const {rows}=await pool.query("SELECT id,username,role,created_at,email_verified,premium_active,premium_until FROM users ORDER BY id ASC LIMIT 500");
  res.set("Cache-Control","no-store");res.json(rows);
 });
 app.put("/api/admin/users/:id/role", auth, admin, async (req,res)=>{
@@ -640,7 +696,7 @@ async function checkDailyQuota(userId){const {rows}=await pool.query("INSERT INT
 async function incrementDailyQuota(userId){await pool.query("UPDATE user_message_usage SET message_count=message_count+1,blocked_until=CASE WHEN message_count+1>=(SELECT CAST(value AS INTEGER) FROM app_settings WHERE key='daily_message_limit') THEN CURRENT_TIMESTAMP+INTERVAL '12 hours' ELSE blocked_until END WHERE user_id=$1",[userId]);await pool.query("INSERT INTO daily_usage_stats(user_id,usage_date,message_count) VALUES($1,CURRENT_DATE,1) ON CONFLICT(user_id,usage_date) DO UPDATE SET message_count=daily_usage_stats.message_count+1",[userId])}
 app.get("/api/admin/quota",auth,admin,async(_req,res)=>{const q=await pool.query("SELECT value FROM app_settings WHERE key=$1",["daily_message_limit"]);res.json({limit:Number(q.rows[0]?.value)||30})});
 app.put("/api/admin/quota",auth,admin,async(req,res)=>{const limit=Math.max(1,Math.min(500,Math.floor(Number(req.body.limit)||30)));await pool.query("INSERT INTO app_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",["daily_message_limit",String(limit)]);res.json({ok:true,limit})});
-app.get("/api/usage",auth,async(req,res)=>{if(req.user.role==="admin")return res.json({unlimited:true});const q=await checkDailyQuota(req.user.id);res.json({unlimited:false,count:q.count||0,remaining:q.remaining||0,limit:q.limit||30,blocked:q.blocked||false,until:q.until||null})});
+app.get("/api/usage",auth,async(req,res)=>{if(req.user.role==="admin"||req.user.premium)return res.json({unlimited:true,premium:!!req.user.premium});const q=await checkDailyQuota(req.user.id);res.json({unlimited:false,count:q.count||0,remaining:q.remaining||0,limit:q.limit||30,blocked:q.blocked||false,until:q.until||null})});
 
 const coreAccountLimit = rateLimit({ windowMs: 60_000, limit: 5, keyGenerator: req => "core-account:" + String(req.user.id), standardHeaders: true, legacyHeaders: false, message: { error: "Zu viele CORE-Anfragen für dieses Konto. Bitte kurz warten." } });
 const coreGameAccountLimit = rateLimit({ windowMs: 60 * 60_000, limit: 2, keyGenerator: req => "core-game-account:" + String(req.user.id), standardHeaders: true, legacyHeaders: false, message: { error: "Die Spielerstellung ist pro Konto vorübergehend begrenzt." } });
@@ -737,7 +793,7 @@ app.post("/api/core/game/package", auth, rateLimit({ windowMs: 10 * 60_000, limi
 
 app.post("/api/core/chat", auth, coreAccountLimit, rateLimit({ windowMs: 60_000, limit: 8, standardHeaders: true, legacyHeaders: false, message: { error: "CORE ist gerade stark ausgelastet. Bitte eine Minute warten." } }), async (_req, res, next) => { try { const m = await getMaintenance(); if (m.enabled) return res.status(503).json({ error: m.message }); next(); } catch { return res.status(503).json({ error: "Wartungsstatus konnte nicht geprüft werden." }); } }, async (req, res) => {
   if (!(await featureEnabled("core"))) return res.status(503).json({ error: "TILLBOT CORE wurde vom Studio-Administrator ausgeschaltet." });
-  if (req.user.role !== "admin") { const quota = await checkDailyQuota(req.user.id); if (quota.blocked) return res.status(429).json({ error: "Dein tägliches KI-Limit ist erreicht.", quota: { blocked: true, until: quota.until, remaining: 0 } }); req.coreQuota = quota; }
+  if (req.user.role !== "admin" && !req.user.premium) { const quota = await checkDailyQuota(req.user.id); if (quota.blocked) return res.status(429).json({ error: "Dein tägliches KI-Limit ist erreicht.", quota: { blocked: true, until: quota.until, remaining: 0 } }); req.coreQuota = quota; }
   const message = String(req.body?.message || "").trim();
   if (!message || message.length > 2000) return res.status(400).json({ error: "Bitte gib eine Nachricht mit maximal 2.000 Zeichen ein." });
   if (!process.env.GROQ_API_KEY) return res.status(503).json({ error: "CORE ist momentan nicht verfügbar. Der Modellserver ist nicht konfiguriert." });
@@ -795,8 +851,8 @@ app.post("/api/core/chat", auth, coreAccountLimit, rateLimit({ windowMs: 60_000,
     }
     const answer = data.choices?.[0]?.message?.content;
     if (typeof answer !== "string" || !answer.trim()) return res.status(502).json({ error: "CORE hat keine Antwort geliefert. Bitte versuche es erneut." });
-    if (req.user.role !== "admin" && req.coreQuota) await incrementDailyQuota(req.user.id);
-    res.set("Cache-Control", "no-store").json({ answer: answer.trim(), model: "TILLBOT CORE · Forschungsdemo", stored: false, quota: req.user.role === "admin" ? { unlimited: true } : undefined });
+    if (req.user.role !== "admin" && !req.user.premium && req.coreQuota) await incrementDailyQuota(req.user.id);
+    res.set("Cache-Control", "no-store").json({ answer: answer.trim(), model: "TILLBOT CORE · Forschungsdemo", stored: false, quota: (req.user.role === "admin" || req.user.premium) ? { unlimited: true, premium: !!req.user.premium } : undefined });
   } catch (error) {
     console.error("CORE request failed:", error.name || "request_error");
     res.status(504).json({ error: error.name === "AbortError" ? "CORE braucht gerade zu lange. Bitte versuche es erneut." : "CORE ist momentan nicht erreichbar." });
@@ -808,7 +864,7 @@ app.post("/api/core/chat", auth, coreAccountLimit, rateLimit({ windowMs: 60_000,
 const chatAccountLimit = rateLimit({ windowMs: 60_000, limit: 8, keyGenerator: req => "account:" + String(req.user.id), standardHeaders: true, legacyHeaders: false, message: { error: "Für dieses Konto wurden gerade zu viele KI-Anfragen gesendet. Bitte kurz warten." } });
 
 app.post("/api/chat", auth, async (req,res,next)=>{try{const m=await getMaintenance();if(m.enabled)return res.status(503).json({error:m.message});next()}catch{return res.status(503).json({error:"Wartungsstatus konnte nicht geprüft werden."})}}, rateLimit({ windowMs: 60_000, limit: 12, message: { error: "Zu viele Nachrichten. Bitte kurz warten." } }), chatAccountLimit, async (req, res) => {
-  if(req.user.role!=="admin"){const q=await checkDailyQuota(req.user.id);if(q.blocked)return res.status(429).json({error:"Dein Tagesbudget ist aufgebraucht. Du kannst ab "+new Date(q.until).toLocaleString("de-DE")+" Uhr wieder schreiben.",quota:{blocked:true,until:q.until,remaining:0}});req.dailyQuota=q}
+  if(req.user.role!=="admin"&&!req.user.premium){const q=await checkDailyQuota(req.user.id);if(q.blocked)return res.status(429).json({error:"Dein Tagesbudget ist aufgebraucht. Du kannst ab "+new Date(q.until).toLocaleString("de-DE")+" Uhr wieder schreiben.",quota:{blocked:true,until:q.until,remaining:0}});req.dailyQuota=q}
   if (!process.env.GROQ_API_KEY) return res.status(503).json({ answer: "GROQ_API_KEY fehlt in Render" });
   if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) return res.status(400).json({ error: "Ungültige Anfrage." });
   const userText = typeof req.body.message === "string" ? req.body.message.trim() : "";
@@ -849,7 +905,7 @@ app.post("/api/chat", auth, async (req,res,next)=>{try{const m=await getMaintena
       headers: { Authorization: "Bearer " + process.env.GROQ_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({ model: (image ? (process.env.GROQ_VISION_MODEL || "qwen/qwen3.8-27b") : selectedModel), messages, max_completion_tokens: 800, temperature: 0.7, stream:!!req.body.stream })
     });
-    if(req.body.stream&&response.ok){res.status(200).set({"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","Connection":"keep-alive","X-Accel-Buffering":"no"});res.flushHeaders?.();const reader=response.body.getReader(),decoder=new TextDecoder();let pending="",full="";while(true){const {done,value}=await reader.read();if(done)break;pending+=decoder.decode(value,{stream:true});const lines=pending.split("\n");pending=lines.pop()||"";for(const line of lines){const dataLine=line.trim();if(!dataLine.startsWith("data:"))continue;const raw=dataLine.slice(5).trim();if(raw==="[DONE]")continue;try{const packet=JSON.parse(raw),delta=packet.choices?.[0]?.delta?.content;if(typeof delta==="string"&&delta){full+=delta;res.write("data: "+JSON.stringify({delta})+"\n\n")}}catch{}}}if(req.user.role!=="admin"&&req.dailyQuota)await incrementDailyQuota(req.user.id);res.write("data: "+JSON.stringify({done:true,quota:req.user.role==="admin"?{unlimited:true}:undefined})+"\n\n");return res.end()}
+    if(req.body.stream&&response.ok){res.status(200).set({"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","Connection":"keep-alive","X-Accel-Buffering":"no"});res.flushHeaders?.();const reader=response.body.getReader(),decoder=new TextDecoder();let pending="",full="";while(true){const {done,value}=await reader.read();if(done)break;pending+=decoder.decode(value,{stream:true});const lines=pending.split("\n");pending=lines.pop()||"";for(const line of lines){const dataLine=line.trim();if(!dataLine.startsWith("data:"))continue;const raw=dataLine.slice(5).trim();if(raw==="[DONE]")continue;try{const packet=JSON.parse(raw),delta=packet.choices?.[0]?.delta?.content;if(typeof delta==="string"&&delta){full+=delta;res.write("data: "+JSON.stringify({delta})+"\n\n")}}catch{}}}if(req.user.role!=="admin"&&!req.user.premium&&req.dailyQuota)await incrementDailyQuota(req.user.id);res.write("data: "+JSON.stringify({done:true,quota:(req.user.role==="admin"||req.user.premium)?{unlimited:true,premium:!!req.user.premium}:undefined})+"\n\n");return res.end()}
     const data = await response.json();
     if (!response.ok) return res.status(502).json({ answer: "Groq Fehler: " + (data.error?.message || response.status) });
     if(req.user.role!=="admin"&&req.dailyQuota)await incrementDailyQuota(req.user.id);
