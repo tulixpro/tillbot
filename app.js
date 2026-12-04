@@ -3,6 +3,29 @@ const API="https://tillbot.onrender.com", $=id=>document.getElementById(id);
 const syncVisualViewport=()=>{if(window.visualViewport&&matchMedia("(max-width: 820px)").matches){document.documentElement.style.setProperty("--tb-visual-height",Math.round(window.visualViewport.height)+"px")}else{document.documentElement.style.removeProperty("--tb-visual-height")}};
 syncVisualViewport();window.visualViewport?.addEventListener("resize",syncVisualViewport);window.addEventListener("orientationchange",()=>setTimeout(syncVisualViewport,180));let token=localStorage.getItem("tb-token"),user=null,registerMode=false,activeId=null,chats=[],busy=false,history=[],photoData=null,photoMime="image/jpeg",selectedChatModel="openai/gpt-oss-120b";
 const headers=()=>({"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})});
+// Small SHA-256 fallback for older iOS/in-app browsers where Web Crypto is unavailable.
+function sha256Fallback(ascii){
+ const K=[],H=[],isPrime=n=>{for(let j=2;j*j<=n;j++)if(n%j===0)return false;return true};
+ for(let n=2,c=0;c<64;n++)if(isPrime(n)){if(c<8)H[c]=(Math.sqrt(n)*0x100000000)|0;K[c]=(Math.cbrt(n)*0x100000000)|0;c++}
+ const words=[],bitLength=ascii.length*8;
+ for(let i=0;i<ascii.length;i++)words[i>>2]=(words[i>>2]||0)|(ascii.charCodeAt(i)&255)<<(24-(i%4)*8);
+ words[bitLength>>5]=(words[bitLength>>5]||0)|(0x80<<(24-bitLength%32));
+ words[((bitLength+64>>9)<<4)+15]=bitLength;
+ const rotr=(x,n)=>(x>>>n)|(x<<(32-n));
+ for(let offset=0;offset<words.length;offset+=16){
+  const w=words.slice(offset,offset+16),old=H.slice();
+  for(let i=0;i<64;i++){
+   const x=w[i-15],y=w[i-2];
+   if(i>=16)w[i]=(w[i-16]+(rotr(x,7)^rotr(x,18)^(x>>>3))+w[i-7]+(rotr(y,17)^rotr(y,19)^(y>>>10)))|0;
+   const a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+   const t1=(h+(rotr(e,6)^rotr(e,11)^rotr(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0;
+   const t2=((rotr(a,2)^rotr(a,13)^rotr(a,22))+((a&b)^(a&c)^(b&c)))|0;
+   H[7]=g;H[6]=f;H[5]=e;H[4]=(d+t1)|0;H[3]=c;H[2]=b;H[1]=a;H[0]=(t1+t2)|0;
+  }
+  for(let i=0;i<8;i++)H[i]=(H[i]+old[i])|0;
+ }
+ return H.map(v=>(v>>>0).toString(16).padStart(8,"0")).join("");
+}
 // Shared JSON API client used by authenticated workspace requests.
 async function api(path, options={}) {
   const controller = new AbortController();
@@ -82,12 +105,19 @@ window.tillbotAuthSubmit=async()=>{
   const challengeResponse=await fetch(API+"/api/auth/challenge",{cache:"no-store"});
   if(!challengeResponse.ok)throw Error("Sicherheitsprüfung momentan nicht verfügbar. Bitte später erneut versuchen.");
   const challenge=await challengeResponse.json();
-  if(!window.crypto?.subtle||!window.TextEncoder)throw Error("Dieser Browser unterstützt die Sicherheitsprüfung nicht. Bitte aktualisiere deinen Browser.");
-  const encoder=new TextEncoder(),prefix="0".repeat(Math.max(1,Math.min(5,Number(challenge.difficulty)||3)));
+  const prefix="0".repeat(Math.max(1,Math.min(5,Number(challenge.difficulty)||3)));
   let solution=null;
   for(let nonce=0;nonce<200000;nonce++){
-    const bytes=await crypto.subtle.digest("SHA-256",encoder.encode(challenge.nonce+":"+nonce));
-    const digest=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,"0")).join("");
+    const input=challenge.nonce+":"+nonce;
+    let digest;
+    if(window.crypto?.subtle&&window.TextEncoder){
+      const bytes=await window.crypto.subtle.digest("SHA-256",new TextEncoder().encode(input));
+      digest=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,"0")).join("");
+    }else{
+      digest=sha256Fallback(input);
+      // Keep older/in-app mobile browsers responsive while computing the fallback proof.
+      if(nonce%256===255)await new Promise(resolve=>setTimeout(resolve,0));
+    }
     if(digest.startsWith(prefix)){solution=String(nonce);break;}
   }
   if(solution===null)throw Error("Sicherheitsprüfung konnte nicht abgeschlossen werden. Bitte erneut versuchen.");
