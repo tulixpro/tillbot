@@ -129,3 +129,25 @@ dialog::backdrop{background:#17191f66;backdrop-filter:blur(4px)}
  .publicDemo{align-items:flex-start;flex-direction:column}.publicDemo a{width:100%;text-align:center}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Cookie preferences and clear AI/security notice */
+.tb-cookie-banner{position:fixed;z-index:5000;left:18px;right:18px;bottom:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;max-width:980px;margin:0 auto;padding:18px;border:1px solid #dfe3eb;border-radius:17px;background:#fff;color:#252a32;box-shadow:0 18px 65px #14192322}
+.tb-cookie-banner[hidden],.tb-cookie-reopen[hidden]{display:none!important}
+.tb-cookie-kicker{font-size:9px;font-weight:800;letter-spacing:.14em;color:#6d7788}
+.tb-cookie-copy h2{margin:5px 0;font-size:17px;letter-spacing:-.3px}.tb-cookie-copy p{max-width:690px;margin:0 0 7px;color:#68717e;font-size:12px;line-height:1.55}.tb-cookie-copy a,.tb-cookie-copy a:visited{color:#315fce;font-size:11px}
+.tb-cookie-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.tb-cookie-actions button{min-height:37px;padding:8px 11px;border:1px solid #dfe3eb;border-radius:9px;background:#fff;color:#444b56;font-size:11px;font-weight:650}
+.tb-cookie-actions button.primary{border-color:#24272e;background:#24272e;color:#fff}
+.tb-cookie-options{grid-column:1/-1;display:grid;gap:10px;padding-top:12px;border-top:1px solid #e8ebef}
+.tb-cookie-options label{display:grid;grid-template-columns:18px 1fr;gap:8px;align-items:center;color:#343a44;font-size:12px;font-weight:700}
+.tb-cookie-options label small{grid-column:2;color:#7a828e;font-size:10px;font-weight:400}
+.tb-cookie-reopen{position:fixed;z-index:1000;left:12px;bottom:12px;min-height:32px;padding:6px 10px;border:1px solid #e1e4e9;border-radius:9px;background:#fff;color:#555d68;font-size:10px;box-shadow:0 3px 14px #15192312}
+.tb-safety-notice{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:6px 12px;border-top:1px solid #eef0f3;background:#fafbfc;color:#858b95;font-size:10px;line-height:1.45;text-align:center}
+.tb-safety-notice strong{color:#656d79;font-size:10px}.tb-safety-notice a{color:#5d6e91}
+body.tb-winter{--tb-season-strength:1}
+body.tb-winter::before{content:"";position:fixed;z-index:28;top:0;left:0;right:0;height:5px;pointer-events:none;opacity:var(--tb-season-strength,1);background:linear-gradient(90deg,#1d6848 0 18%,#c9a45e 18% 21%,#a63d49 21% 39%,#1d6848 39% 58%,#c9a45e 58% 61%,#a63d49 61% 79%,#1d6848 79%);transition:opacity 1s linear}
+body.tb-winter #sidebar .brandIcon,body.tb-winter .authIcon{border-color:color-mix(in srgb,#b48b4b calc(var(--tb-season-strength,1)*32%),#e5e7eb);transition:border-color 1s linear}
+body.tb-winter .authPill i{background:#32855c}
+body.tb-winter .discordPromoHome,body.tb-winter .discordPromoAuth{border-color:color-mix(in srgb,#b48b4b calc(var(--tb-season-strength,1)*25%),#e5e7eb)}
+@media(max-width:700px){.tb-cookie-banner{left:8px;right:8px;bottom:8px;grid-template-columns:1fr;padding:14px}.tb-cookie-actions{justify-content:stretch}.tb-cookie-actions button{flex:1}.tb-safety-notice{padding:7px 10px;font-size:9px}}
+@media(prefers-reduced-motion:reduce){body.tb-winter::before{transition:none}}
