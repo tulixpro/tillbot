@@ -655,16 +655,22 @@ async function checkDailyQuota(userId){
  const {rows}=await pool.query("INSERT INTO user_message_usage(user_id) VALUES($1) ON CONFLICT(user_id) DO UPDATE SET user_id=EXCLUDED.user_id RETURNING usage_date,message_count,blocked_until",[userId]);
  let u=rows[0];const now=new Date();
  if(String(u.usage_date).slice(0,10)!==now.toISOString().slice(0,10)){const reset=await pool.query("UPDATE user_message_usage SET usage_date=CURRENT_DATE,message_count=0,blocked_until=NULL WHERE user_id=$1 RETURNING usage_date,message_count,blocked_until",[userId]);u=reset.rows[0]}
- if(u.blocked_until&&new Date(u.blocked_until)>now)return {blocked:true,until:u.blocked_until,count:u.message_count};
- if(u.blocked_until&&new Date(u.blocked_until)<=now){const resetAfterPause=await pool.query("UPDATE user_message_usage SET message_count=0,blocked_until=NULL WHERE user_id=$1 RETURNING usage_date,message_count,blocked_until",[userId]);u=resetAfterPause.rows[0]}
  const [limitResult,entitlement]=await Promise.all([pool.query("SELECT value FROM app_settings WHERE key='daily_message_limit'"),pool.query("SELECT premium_tier,premium_expires_at FROM users WHERE id=$1",[userId])]);
  const p=entitlement.rows[0]||{},expires=p.premium_expires_at?new Date(p.premium_expires_at):null;
  const premiumActive=!!(p.premium_tier&&PREMIUM_TIERS[p.premium_tier]&&expires&&expires>now);
  const dailyLimit=premiumActive?PREMIUM_TIERS[p.premium_tier]:Math.max(1,Math.min(500,Number(limitResult.rows[0]?.value)||30));
+ if(premiumActive&&u.blocked_until){await pool.query("UPDATE user_message_usage SET blocked_until=NULL WHERE user_id=$1",[userId]);u.blocked_until=null}
+ if(u.blocked_until&&new Date(u.blocked_until)>now)return {blocked:true,until:u.blocked_until,count:u.message_count,limit:dailyLimit,premiumActive};
+ if(u.blocked_until&&new Date(u.blocked_until)<=now){const resetAfterPause=await pool.query("UPDATE user_message_usage SET message_count=0,blocked_until=NULL WHERE user_id=$1 RETURNING usage_date,message_count,blocked_until",[userId]);u=resetAfterPause.rows[0]}
  if(u.message_count>=dailyLimit){const until=new Date(now.getTime()+12*60*60*1000);await pool.query("UPDATE user_message_usage SET blocked_until=$1 WHERE user_id=$2",[until,userId]);return {blocked:true,until,count:u.message_count,limit:dailyLimit,premiumActive}}
  return {blocked:false,count:u.message_count,remaining:dailyLimit-u.message_count,limit:dailyLimit,premiumActive,premiumTier:premiumActive?p.premium_tier:null,premiumExpiresAt:premiumActive?expires.toISOString():null}
 }
-async function incrementDailyQuota(userId){await pool.query("UPDATE user_message_usage SET message_count=message_count+1,blocked_until=CASE WHEN message_count+1>=(SELECT CAST(value AS INTEGER) FROM app_settings WHERE key='daily_message_limit') THEN CURRENT_TIMESTAMP+INTERVAL '12 hours' ELSE blocked_until END WHERE user_id=$1",[userId]);await pool.query("INSERT INTO daily_usage_stats(user_id,usage_date,message_count) VALUES($1,CURRENT_DATE,1) ON CONFLICT(user_id,usage_date) DO UPDATE SET message_count=daily_usage_stats.message_count+1",[userId])}
+async function incrementDailyQuota(userId){
+ const limitResult=await pool.query("SELECT CASE WHEN premium_tier='premium' AND premium_expires_at>NOW() THEN 100 WHEN premium_tier='premium_plus' AND premium_expires_at>NOW() THEN 250 WHEN premium_tier='premium_pro' AND premium_expires_at>NOW() THEN 500 ELSE (SELECT CAST(value AS INTEGER) FROM app_settings WHERE key='daily_message_limit') END AS quota FROM users WHERE id=$1",[userId]);
+ const quota=Math.max(1,Math.min(500,Number(limitResult.rows[0]?.quota)||30));
+ await pool.query("UPDATE user_message_usage SET message_count=message_count+1,blocked_until=CASE WHEN message_count+1>=$2 THEN CURRENT_TIMESTAMP+INTERVAL '12 hours' ELSE NULL END WHERE user_id=$1",[userId,quota]);
+ await pool.query("INSERT INTO daily_usage_stats(user_id,usage_date,message_count) VALUES($1,CURRENT_DATE,1) ON CONFLICT(user_id,usage_date) DO UPDATE SET message_count=daily_usage_stats.message_count+1",[userId])
+}
 app.get("/api/admin/quota",auth,admin,async(_req,res)=>{const q=await pool.query("SELECT value FROM app_settings WHERE key=$1",["daily_message_limit"]);res.json({limit:Number(q.rows[0]?.value)||30})});
 app.put("/api/admin/quota",auth,admin,async(req,res)=>{const limit=Math.max(1,Math.min(500,Math.floor(Number(req.body.limit)||30)));await pool.query("INSERT INTO app_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",["daily_message_limit",String(limit)]);res.json({ok:true,limit})});
 app.get("/api/usage",auth,async(req,res)=>{if(req.user.role==="admin")return res.json({unlimited:true});const q=await checkDailyQuota(req.user.id);res.set("Cache-Control","no-store").json({unlimited:false,count:q.count||0,remaining:q.remaining||0,limit:q.limit||30,blocked:q.blocked||false,until:q.until||null,premiumActive:q.premiumActive||false,premiumTier:q.premiumTier||null,premiumExpiresAt:q.premiumExpiresAt||null})});
