@@ -6,7 +6,7 @@ const headers=()=>({"Content-Type":"application/json",...(token?{Authorization:"
 // Small SHA-256 fallback for older iOS/in-app browsers where Web Crypto is unavailable.
 function sha256Fallback(ascii){
  const K=[],H=[],isPrime=n=>{for(let j=2;j*j<=n;j++)if(n%j===0)return false;return true};
- for(let n=2,c=0;c<64;n++)if(isPrime(n)){if(c<8)H[c]=(Math.sqrt(n)*0x100000000)|0;K[c]=(Math.cbrt(n)*0x100000000)|0;c++}
+ for(let n=2,c=0;c<64;n++)if(isPrime(n)){if(c<8)H[c]=((Math.sqrt(n)%1)*0x100000000)|0;K[c]=((Math.cbrt(n)%1)*0x100000000)|0;c++}
  const words=[],bitLength=ascii.length*8;
  for(let i=0;i<ascii.length;i++)words[i>>2]=(words[i>>2]||0)|(ascii.charCodeAt(i)&255)<<(24-(i%4)*8);
  words[bitLength>>5]=(words[bitLength>>5]||0)|(0x80<<(24-bitLength%32));
