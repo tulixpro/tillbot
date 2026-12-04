@@ -99,7 +99,7 @@ async function auth(req, res, next) {
   try {
     const raw = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
     const payload = jwt.verify(raw, TOKEN_SECRET, { algorithms: ["HS256"] });
-    const { rows } = await pool.query("SELECT id, username, role, token_version FROM users WHERE id = $1", [Number(payload.sub)]); const user = rows[0];
+    const { rows } = await pool.query("SELECT id, username, role, token_version, premium_tier, premium_expires_at FROM users WHERE id = $1", [Number(payload.sub)]); const user = rows[0];
     if (!user) return res.status(401).json({ error: "Konto nicht gefunden" });
     // Password changes increment token_version, immediately revoking every existing session.
     if (Number(payload.ver || 0) !== Number(user.token_version || 0)) return res.status(401).json({ error: "Sitzung abgelaufen. Bitte erneut anmelden." });
@@ -464,7 +464,7 @@ app.delete("/api/chats/:id", auth, async (req, res) => {
 
 // Admin user management (role changes are server-authorized).
 app.get("/api/admin/users", auth, admin, async (_req,res)=>{
- const {rows}=await pool.query("SELECT id,username,role,created_at,email_verified FROM users ORDER BY id ASC LIMIT 500");
+ const {rows}=await pool.query("SELECT id,username,role,created_at,email_verified,premium_tier,premium_expires_at FROM users ORDER BY id ASC LIMIT 500");
  res.set("Cache-Control","no-store");res.json(rows);
 });
 app.put("/api/admin/users/:id/role", auth, admin, async (req,res)=>{
@@ -474,6 +474,21 @@ app.put("/api/admin/users/:id/role", auth, admin, async (req,res)=>{
  const {rows}=await pool.query("UPDATE users SET role=$1 WHERE id=$2 RETURNING id,username,role",[role,id]);
  if(!rows[0])return res.status(404).json({error:"Benutzer nicht gefunden"});
  res.json({user:rows[0]});
+});
+
+const PREMIUM_TIERS = Object.freeze({premium:100,premium_plus:250,premium_pro:500});
+app.put("/api/admin/users/:id/premium",auth,admin,async(req,res)=>{
+ const id=Number(req.params.id),tier=String(req.body.tier||""),durationDays=Number(req.body.durationDays);
+ if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:"Ungültige Benutzer-ID."});
+ if(tier==="none"){
+  const {rows}=await pool.query("UPDATE users SET premium_tier=NULL,premium_expires_at=NULL,premium_granted_by=NULL,premium_updated_at=NOW() WHERE id=$1 RETURNING id,username,premium_tier,premium_expires_at",[id]);
+  if(!rows[0])return res.status(404).json({error:"Benutzer nicht gefunden."});
+  return res.json({user:rows[0]});
+ }
+ if(!Object.hasOwn(PREMIUM_TIERS,tier)||!Number.isInteger(durationDays)||durationDays<1||durationDays>3650)return res.status(400).json({error:"Ungültige Premium-Version oder Laufzeit (1–3650 Tage)."});
+ const {rows}=await pool.query("UPDATE users SET premium_tier=$1,premium_expires_at=NOW()+($2::text||' days')::interval,premium_granted_by=$3,premium_updated_at=NOW() WHERE id=$4 RETURNING id,username,premium_tier,premium_expires_at",[tier,durationDays,req.user.id,id]);
+ if(!rows[0])return res.status(404).json({error:"Benutzer nicht gefunden."});
+ res.set("Cache-Control","no-store").json({user:rows[0]});
 });
 
 // Defensive configuration audit (admin-only; exposes booleans, never secret values).
@@ -636,11 +651,23 @@ app.get("/api/admin/metrics", auth, admin, async (_req, res) => {
   });
 });
 
-async function checkDailyQuota(userId){const {rows}=await pool.query("INSERT INTO user_message_usage(user_id) VALUES($1) ON CONFLICT(user_id) DO UPDATE SET user_id=EXCLUDED.user_id RETURNING usage_date,message_count,blocked_until",[userId]);let u=rows[0];const now=new Date();if(String(u.usage_date).slice(0,10)!==now.toISOString().slice(0,10)){const reset=await pool.query("UPDATE user_message_usage SET usage_date=CURRENT_DATE,message_count=0,blocked_until=NULL WHERE user_id=$1 RETURNING usage_date,message_count,blocked_until",[userId]);u=reset.rows[0]}if(u.blocked_until&&new Date(u.blocked_until)>now)return {blocked:true,until:u.blocked_until,count:u.message_count};if(u.blocked_until&&new Date(u.blocked_until)<=now){const resetAfterPause=await pool.query("UPDATE user_message_usage SET message_count=0,blocked_until=NULL WHERE user_id=$1 RETURNING usage_date,message_count,blocked_until",[userId]);u=resetAfterPause.rows[0]}const limitResult=await pool.query("SELECT value FROM app_settings WHERE key='daily_message_limit'");const dailyLimit=Math.max(1,Math.min(500,Number(limitResult.rows[0]?.value)||30));if(u.message_count>=dailyLimit){const until=new Date(now.getTime()+12*60*60*1000);await pool.query("UPDATE user_message_usage SET blocked_until=$1 WHERE user_id=$2",[until,userId]);return {blocked:true,until,count:u.message_count}}return {blocked:false,count:u.message_count,remaining:dailyLimit-u.message_count,limit:dailyLimit}}
+async function checkDailyQuota(userId){
+ const {rows}=await pool.query("INSERT INTO user_message_usage(user_id) VALUES($1) ON CONFLICT(user_id) DO UPDATE SET user_id=EXCLUDED.user_id RETURNING usage_date,message_count,blocked_until",[userId]);
+ let u=rows[0];const now=new Date();
+ if(String(u.usage_date).slice(0,10)!==now.toISOString().slice(0,10)){const reset=await pool.query("UPDATE user_message_usage SET usage_date=CURRENT_DATE,message_count=0,blocked_until=NULL WHERE user_id=$1 RETURNING usage_date,message_count,blocked_until",[userId]);u=reset.rows[0]}
+ if(u.blocked_until&&new Date(u.blocked_until)>now)return {blocked:true,until:u.blocked_until,count:u.message_count};
+ if(u.blocked_until&&new Date(u.blocked_until)<=now){const resetAfterPause=await pool.query("UPDATE user_message_usage SET message_count=0,blocked_until=NULL WHERE user_id=$1 RETURNING usage_date,message_count,blocked_until",[userId]);u=resetAfterPause.rows[0]}
+ const [limitResult,entitlement]=await Promise.all([pool.query("SELECT value FROM app_settings WHERE key='daily_message_limit'"),pool.query("SELECT premium_tier,premium_expires_at FROM users WHERE id=$1",[userId])]);
+ const p=entitlement.rows[0]||{},expires=p.premium_expires_at?new Date(p.premium_expires_at):null;
+ const premiumActive=!!(p.premium_tier&&PREMIUM_TIERS[p.premium_tier]&&expires&&expires>now);
+ const dailyLimit=premiumActive?PREMIUM_TIERS[p.premium_tier]:Math.max(1,Math.min(500,Number(limitResult.rows[0]?.value)||30));
+ if(u.message_count>=dailyLimit){const until=new Date(now.getTime()+12*60*60*1000);await pool.query("UPDATE user_message_usage SET blocked_until=$1 WHERE user_id=$2",[until,userId]);return {blocked:true,until,count:u.message_count,limit:dailyLimit,premiumActive}}
+ return {blocked:false,count:u.message_count,remaining:dailyLimit-u.message_count,limit:dailyLimit,premiumActive,premiumTier:premiumActive?p.premium_tier:null,premiumExpiresAt:premiumActive?expires.toISOString():null}
+}
 async function incrementDailyQuota(userId){await pool.query("UPDATE user_message_usage SET message_count=message_count+1,blocked_until=CASE WHEN message_count+1>=(SELECT CAST(value AS INTEGER) FROM app_settings WHERE key='daily_message_limit') THEN CURRENT_TIMESTAMP+INTERVAL '12 hours' ELSE blocked_until END WHERE user_id=$1",[userId]);await pool.query("INSERT INTO daily_usage_stats(user_id,usage_date,message_count) VALUES($1,CURRENT_DATE,1) ON CONFLICT(user_id,usage_date) DO UPDATE SET message_count=daily_usage_stats.message_count+1",[userId])}
 app.get("/api/admin/quota",auth,admin,async(_req,res)=>{const q=await pool.query("SELECT value FROM app_settings WHERE key=$1",["daily_message_limit"]);res.json({limit:Number(q.rows[0]?.value)||30})});
 app.put("/api/admin/quota",auth,admin,async(req,res)=>{const limit=Math.max(1,Math.min(500,Math.floor(Number(req.body.limit)||30)));await pool.query("INSERT INTO app_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",["daily_message_limit",String(limit)]);res.json({ok:true,limit})});
-app.get("/api/usage",auth,async(req,res)=>{if(req.user.role==="admin")return res.json({unlimited:true});const q=await checkDailyQuota(req.user.id);res.json({unlimited:false,count:q.count||0,remaining:q.remaining||0,limit:q.limit||30,blocked:q.blocked||false,until:q.until||null})});
+app.get("/api/usage",auth,async(req,res)=>{if(req.user.role==="admin")return res.json({unlimited:true});const q=await checkDailyQuota(req.user.id);res.set("Cache-Control","no-store").json({unlimited:false,count:q.count||0,remaining:q.remaining||0,limit:q.limit||30,blocked:q.blocked||false,until:q.until||null,premiumActive:q.premiumActive||false,premiumTier:q.premiumTier||null,premiumExpiresAt:q.premiumExpiresAt||null})});
 
 const coreAccountLimit = rateLimit({ windowMs: 60_000, limit: 5, keyGenerator: req => "core-account:" + String(req.user.id), standardHeaders: true, legacyHeaders: false, message: { error: "Zu viele CORE-Anfragen für dieses Konto. Bitte kurz warten." } });
 const coreGameAccountLimit = rateLimit({ windowMs: 60 * 60_000, limit: 2, keyGenerator: req => "core-game-account:" + String(req.user.id), standardHeaders: true, legacyHeaders: false, message: { error: "Die Spielerstellung ist pro Konto vorübergehend begrenzt." } });
