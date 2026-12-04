@@ -1,0 +1,231 @@
+/* TILLBOT conversation redesign — ChatGPT-inspired, original TILLBOT identity.
+   Additive stylesheet: preserves existing DOM, IDs, and application behavior. */
+:root{
+  --tb-ui-bg:#ffffff;
+  --tb-ui-sidebar:#f7f7f8;
+  --tb-ui-panel:#ffffff;
+  --tb-ui-soft:#f4f4f5;
+  --tb-ui-text:#202123;
+  --tb-ui-muted:#6b7280;
+  --tb-ui-line:#e5e7eb;
+  --tb-ui-accent:#315fce;
+  --tb-ui-accent-hover:#254eae;
+  --tb-ui-radius:18px;
+  color-scheme:light;
+}
+html,body{background:var(--tb-ui-bg)!important;color:var(--tb-ui-text)!important}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;letter-spacing:0!important}
+body:before{display:none!important}
+#app.layout{height:100dvh;min-height:0;background:var(--tb-ui-bg)!important;color:var(--tb-ui-text)!important}
+#app.layout>aside,#sidebar{
+  width:264px;flex:0 0 264px;padding:18px 13px 14px;
+  background:var(--tb-ui-sidebar)!important;color:var(--tb-ui-text)!important;
+  border-right:1px solid var(--tb-ui-line)!important;box-shadow:none!important;
+  backdrop-filter:none!important;gap:9px;
+}
+#sidebar .brand{gap:10px;margin:0 4px 17px;padding:4px 5px 13px!important;border-bottom:1px solid var(--tb-ui-line)}
+#sidebar .brandIcon{width:34px;height:34px;border-radius:11px;background:#fff!important;border:1px solid var(--tb-ui-line);box-shadow:none;overflow:hidden}
+#sidebar .brandIcon img{mix-blend-mode:normal}
+#sidebar .logo{font-size:17px;font-weight:750;letter-spacing:-.7px;color:var(--tb-ui-text)!important}
+#sidebar .brand small{font-size:9px;letter-spacing:1px;color:#8a8d93!important}
+#sidebar .sideSectionLabel,#sidebar .drawerSectionLabel,#sidebar .label{
+  margin:12px 8px 3px;color:#85878d!important;font-size:10px;font-weight:700;letter-spacing:.08em
+}
+#sidebar button{font-family:inherit;box-shadow:none!important;transform:none}
+#sidebar .newChat{
+  width:100%;min-height:42px;padding:10px 12px;text-align:left;border:1px solid #dedfe3!important;
+  border-radius:12px;background:#fff!important;color:#25262a!important;font-size:13px;font-weight:650
+}
+#sidebar .newChat:hover,#sidebar .learnModeBtn:hover,#sidebar .christmasCountdownOpen:hover,
+#sidebar .sidebottom button:hover{background:#ececef!important;border-color:#d6d7dc!important}
+#sidebar .learnModeBtn,#sidebar .christmasCountdownOpen{
+  min-height:39px;padding:9px 11px;border:1px solid transparent!important;border-radius:10px;
+  background:transparent!important;color:#45464b!important;text-align:left;font-size:12px
+}
+#sidebar .drawerTools{margin:0 2px}
+#sidebar .toolsToggle{width:100%;min-height:36px;padding:8px 10px;border:1px solid transparent!important;border-radius:9px;background:transparent!important;color:#55575d!important;text-align:left;font-size:12px}
+#sidebar .powerTools{gap:3px}
+#sidebar .powerTools button{min-height:34px;padding:7px 10px;border:0!important;border-radius:8px;background:transparent!important;color:#55575d!important;text-align:left;font-size:12px}
+#sidebar .powerTools button:hover{background:#ececef!important}
+#sidebar .coreLaunchBtn{
+  display:flex!important;align-items:center;gap:10px;min-height:56px;padding:9px 10px!important;
+  border:1px solid #dfe1e6!important;border-radius:12px;background:#fff!important;box-shadow:none!important
+}
+#sidebar .coreLaunchBtn strong{color:#26272b!important;font-size:11px}
+#sidebar .coreLaunchBtn small{color:#777b83!important;font-size:10px}
+#sidebar .coreOrb{width:30px;height:30px;flex:0 0 30px;border-radius:10px;background:#e8edff!important;color:#315fce!important;box-shadow:none!important}
+#sidebar #history{gap:2px;max-height:30vh}
+#sidebar #history button{min-height:35px;padding:8px 10px;border:0!important;border-radius:8px;background:transparent!important;color:#505159!important;font-size:12px}
+#sidebar #history button:hover{background:#ececef!important;color:#202123!important}
+#sidebar .sidebottom{gap:3px;margin-top:auto}
+#sidebar .sidebottom button{min-height:36px;padding:8px 10px;border:0!important;border-radius:9px;background:transparent!important;color:#505159!important;font-size:12px}
+#sidebar .sideProfile{margin:8px 2px 0;padding:12px 3px 2px;border-top:1px solid var(--tb-ui-line)}
+#sidebar .sideProfile b{color:#303137;font-size:12px}
+#sidebar .sideProfile small{color:#8a8d93!important;font-size:10px;letter-spacing:0}
+#sidebar .sideProfile .avatar{width:30px;height:30px;border-radius:50%;background:#e8edff!important;border:1px solid #dce2f4}
+#sidebar .onlineDot{width:7px;height:7px;background:#31a56b;box-shadow:none}
+#app.layout>main{min-width:0;background:#fff!important}
+#app.layout>main>header{
+  position:relative;z-index:5;height:58px;min-height:58px;padding:0 22px;
+  background:rgba(255,255,255,.94)!important;border:0!important;border-bottom:1px solid var(--tb-ui-line)!important;
+  border-radius:0!important;box-shadow:none!important;backdrop-filter:blur(14px)
+}
+#app .headTitle strong{color:#24252a!important;font-size:14px;letter-spacing:-.25px}
+#app .headTitle strong span{color:#858b99!important;font-size:10px}
+#app .headTitle small{color:#898c93!important;font-size:9px;letter-spacing:.09em}
+#app .tag{margin-left:auto;padding:5px 9px;border:1px solid var(--tb-ui-line);border-radius:999px;background:#fff;color:#737780;font-size:11px}
+#app .modelPickerBtn,#app .performanceModeBtn,#app .moreMenuBtn{
+  min-height:34px;padding:7px 10px;border:1px solid var(--tb-ui-line)!important;border-radius:9px;
+  background:#fff!important;color:#4a4c52!important;box-shadow:none!important;font-size:11px
+}
+#app .modelPickerBtn:hover,#app .performanceModeBtn:hover,#app .moreMenuBtn:hover{background:#f5f5f6!important}
+#app .moreMenuPanel{background:#fff!important;border:1px solid var(--tb-ui-line)!important;border-radius:12px;box-shadow:0 12px 35px #11111118}
+#app .moreMenuPanel button,#app .moreMenuPanel a{color:#34363c!important}
+#app .chat{
+  width:100%;max-width:920px;margin:0 auto;padding:clamp(22px,4vh,46px) clamp(18px,5vw,54px) 28px;
+  gap:22px;background:#fff!important;scrollbar-color:#d4d5d9 transparent
+}
+#app .welcome{width:100%;max-width:720px;margin:auto;text-align:center;color:#3d3f45;animation:none}
+#app .welcome .cloud{width:48px;height:48px;margin:0 auto 20px;border:1px solid #e6e8ed;border-radius:15px;background:#f7f8fa!important;box-shadow:none!important}
+#app .welcome .cloud img{mix-blend-mode:normal;opacity:.9}
+#app .welcome .eyebrow{color:#777e8d!important;font-size:9px;letter-spacing:.16em}
+#app .welcome h1{margin:12px 0 10px;color:#202123!important;font-size:clamp(30px,4.2vw,42px)!important;font-weight:650;line-height:1.13;letter-spacing:-1.6px!important}
+#app .welcome h1 span{background:none!important;color:inherit!important}
+#app .welcome .muted{max-width:500px;margin:0 auto;color:#747780!important;font-size:14px;line-height:1.65}
+#app .suggestions{justify-content:center;gap:8px;margin-top:24px}
+#app .suggestions button{
+  min-height:38px;padding:9px 13px;border:1px solid #e3e4e8!important;border-radius:999px;
+  background:#fff!important;color:#4d5058!important;font-size:12px;box-shadow:none!important
+}
+#app .suggestions button:hover{background:#f5f5f6!important;border-color:#d2d4d9!important}
+#app .tillbot-guide{margin:18px auto 0;border:1px solid #e6e7eb!important;border-radius:12px;background:#fafafa!important;color:#555963}
+#app .tillbot-guide summary{padding:10px 12px;color:#45474e;font-size:12px}
+#app .tillbot-guide p,#app .tillbot-guide li{color:#666a73;font-size:12px}
+#app .discordPromoHome{max-width:600px;margin:18px auto 0;padding:14px 16px;border:1px solid #e5e7eb!important;border-radius:14px;background:#fafafa!important;box-shadow:none!important}
+#app .discordPromoHome h2{color:#30323a;font-size:15px}
+#app .discordPromoHome p{color:#717580;font-size:12px}
+#app .discordPromoHome .discordPromoKicker{color:#596a9a}
+#app .discordPromoHome .discordPromoButton{background:#315fce!important;box-shadow:none!important}
+#app .bubble{
+  max-width:min(82%,760px);padding:13px 16px;border-radius:17px;white-space:pre-wrap;
+  color:#30323a;font-size:14px;line-height:1.7;box-shadow:none;animation:none
+}
+#app .bubble.user{align-self:flex-end;background:#f1f1f2!important;color:#24252a!important;border:1px solid #ececef!important;border-bottom-right-radius:6px}
+#app .bubble.bot{align-self:flex-start;background:transparent!important;color:#27292f!important;border:0!important;border-radius:0!important;padding:5px 2px}
+#app .bubble.bot a{color:#315fce}
+#app .bubble pre{max-width:100%;overflow:auto;padding:14px;border:1px solid #e5e7eb;border-radius:10px;background:#f7f7f8;color:#27292f}
+#app .bubble code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.92em}
+#app .composerArea{position:relative;z-index:4;padding:12px clamp(14px,4vw,36px) max(16px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(255,255,255,0),#fff 22%)!important}
+#app .composer{
+  display:flex;align-items:flex-end;gap:8px;width:100%;max-width:790px;min-height:60px;margin:0 auto;
+  padding:9px 10px;border:1px solid #d9dbe1!important;border-radius:22px!important;
+  background:#fff!important;box-shadow:0 3px 16px #20242c0b!important
+}
+#app .composer:focus-within{border-color:#b9c5e1!important;box-shadow:0 0 0 3px #315fce12,0 4px 18px #20242c0c!important}
+#app .composer textarea{min-height:38px;max-height:180px;padding:10px 8px;background:transparent!important;color:#24252a!important;font-size:14px;line-height:1.5}
+#app .composer textarea::placeholder{color:#9699a1}
+#app .composerTools{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#app .composerTools button{
+  min-height:36px;min-width:36px;padding:7px 9px;border:1px solid transparent!important;border-radius:10px;
+  background:transparent!important;color:#5e626b!important;box-shadow:none!important;font-size:11px
+}
+#app .composerTools button:hover{background:#f2f3f5!important}
+#app .composerTools #send{min-width:38px;width:38px;height:38px;border:0!important;border-radius:50%;background:#24252a!important;color:#fff!important;font-size:19px;box-shadow:none!important}
+#app .composerTools #send:hover{background:#42444a!important}
+#app .composerArea small{color:#92959d!important;font-size:10px}
+#app .voiceMsg,#app .quotaStatus{color:#737780}
+#app .discordFloating{right:18px;bottom:104px;padding:8px 10px;border:1px solid #e3e5e9;border-radius:12px;background:#fff!important;box-shadow:0 4px 18px #20242c12!important;color:#454750}
+#app .discordFloating strong{color:#363840}
+#app .discordFloating small{color:#858993}
+#app .discordFloatingIcon{width:28px;height:28px;background:#eef0ff!important;color:#5266bd;font-size:15px}
+#app .discordFloatingArrow{color:#5266bd}
+#auth.auth{
+  min-height:100dvh;padding:28px 18px 36px;display:grid;place-items:center;
+  background:#f7f7f8!important;color:#202123!important
+}
+#auth .authbox{
+  width:min(440px,100%);padding:30px;border:1px solid #e4e5e9!important;border-radius:22px!important;
+  background:#fff!important;color:#202123!important;box-shadow:0 16px 55px #20242c0c!important;backdrop-filter:none!important
+}
+#auth .authBrand{margin-bottom:26px}
+#auth .authIcon{width:38px;height:38px;border:1px solid #e5e7eb;border-radius:12px;background:#f7f8fa!important;box-shadow:none}
+#auth .authIcon img{mix-blend-mode:normal}
+#auth .authBrand .logo{color:#202123!important;font-size:18px}
+#auth .authBrand .eyebrow{color:#8a8d95!important;font-size:9px;letter-spacing:.14em}
+#auth .authPill{border:1px solid #e5e7eb;background:#fafafa;color:#656973}
+#auth .authIntro h1{color:#202123!important;font-size:29px;letter-spacing:-1.1px}
+#auth .authIntro p{color:#737780!important;font-size:13px;line-height:1.6}
+#auth .authTabs{padding:4px;border:1px solid #e8e9ed;border-radius:11px;background:#f5f5f6}
+#auth .authTabs button{min-height:38px;border:0!important;border-radius:8px;background:transparent!important;color:#696d76!important;font-size:12px}
+#auth .authTabs button.selected{background:#fff!important;color:#202123!important;box-shadow:0 1px 4px #20242c14!important}
+#auth .authFields label{color:#555962!important;font-size:11px;font-weight:650}
+#auth .authInputWrap{min-height:46px;border:1px solid #dfe1e6!important;border-radius:10px!important;background:#fff!important;color:#858993}
+#auth .authInputWrap:focus-within{border-color:#9caed8!important;box-shadow:0 0 0 3px #315fce12!important}
+#auth .authInputWrap input{color:#202123!important;font-size:13px}
+#auth .authInputWrap input::placeholder{color:#a1a4ab}
+#auth .authSubmit{min-height:46px;border-radius:10px!important;background:#24252a!important;color:#fff!important;box-shadow:none!important}
+#auth .authSubmit:hover{background:#3e4047!important}
+#auth .authMessage,#auth .authTrust,#auth .authCopyright{color:#858993!important}
+#auth .discordPromoAuth{border:1px solid #e6e7eb!important;border-radius:13px;background:#fafafa!important;box-shadow:none!important}
+#auth .discordPromoAuth h2{color:#34363d}
+#auth .discordPromoAuth p{color:#747780}
+#auth .discordPromoAuth .discordPromoKicker{color:#596a9a}
+#auth .discordPromoAuth .discordPromoButton{background:#315fce!important;box-shadow:none!important}
+#auth .publicDemoEmbed{max-width:850px;margin:30px auto 0}
+#auth .publicDemoEmbedHead h2{color:#25272d}
+#auth .publicDemoEmbedHead p,#auth .publicDemoEmbedNote{color:#737780}
+#auth .publicDemoEmbed iframe{border:1px solid #e4e6eb;border-radius:16px;background:#fff}
+#auth .authCopyright a{color:#6b7280!important}
+dialog#settingsDialog,dialog#adminDialog{
+  border:1px solid #e2e4e9!important;border-radius:18px!important;background:#fff!important;color:#25272d!important;
+  box-shadow:0 24px 80px #20242c22!important
+}
+dialog#settingsDialog::backdrop,dialog#adminDialog::backdrop{background:#17191f66;backdrop-filter:blur(4px)}
+dialog#settingsDialog .settingsHead h2,dialog#adminDialog h2,dialog#settingsDialog h3{color:#25272d!important}
+dialog#settingsDialog .settingsHead p,dialog#settingsDialog .settingsGroup p,dialog#settingsDialog label{color:#707580!important}
+dialog#settingsDialog .settingsGroup{border-color:#eceef1!important}
+dialog#settingsDialog input,dialog#settingsDialog select,dialog#adminDialog input,dialog#adminDialog select{
+  border:1px solid #dfe1e6!important;border-radius:9px!important;background:#fff!important;color:#25272d!important
+}
+dialog#settingsDialog button,dialog#adminDialog button{box-shadow:none}
+#app button:focus-visible,#app a:focus-visible,#auth button:focus-visible,#auth a:focus-visible,
+#auth input:focus-visible,#app textarea:focus-visible{
+  outline:3px solid #315fce55!important;outline-offset:3px
+}
+@media(max-width:820px){
+  #app.layout{height:var(--tb-visual-height,100dvh);min-height:0}
+  #app.layout>aside,#sidebar{position:fixed!important;z-index:1200!important;top:0;bottom:0;left:0;width:min(290px,86vw);height:100dvh;max-height:100dvh;transform:translateX(-105%);transition:transform .2s ease;box-shadow:16px 0 40px #20242c18!important}
+  #sidebar.open{transform:translateX(0)}
+  #app.layout>main{width:100%;min-width:0}
+  #app.layout>main>header{height:54px;min-height:54px;padding:0 12px;gap:8px}
+  #app .headTitle strong{font-size:12px}
+  #app .tag{display:none}
+  #app .performanceModeBtn{display:none}
+  #app .chat{padding:24px 16px 20px;gap:18px}
+  #app .welcome{margin:auto}
+  #app .welcome h1{font-size:30px!important}
+  #app .bubble{max-width:94%;font-size:14px}
+  #app .composerArea{padding:8px 10px max(10px,env(safe-area-inset-bottom))}
+  #app .composer{gap:3px;padding:7px;border-radius:18px!important}
+  #app .composer textarea{font-size:16px;min-width:0}
+  #app .composerTools{gap:1px}
+  #app .composerTools button{min-width:32px;min-height:34px;padding:6px;font-size:10px}
+  #app .composerTools #send{width:36px;min-width:36px;height:36px}
+  #app .composerArea small{font-size:9px}
+  #app .discordFloating{right:10px;bottom:96px}
+  #auth .authbox{padding:24px 20px}
+}
+@media(max-width:480px){
+  #app .modelPickerBtn{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #app .moreMenuBtn{min-width:34px}
+  #app .composerTools #cameraBtn,#app .composerTools #voiceBtn,#app .composerTools #speakLastBtn{font-size:0;min-width:32px}
+  #app .composerTools #cameraBtn:after{content:"📷";font-size:14px}
+  #app .composerTools #voiceBtn:after{content:"🎙";font-size:14px}
+  #app .composerTools #speakLastBtn:after{content:"🔊";font-size:14px}
+  #app .discordFloating small{display:none}
+  #app .discordFloating{padding:7px;border-radius:50%}
+  #app .discordFloating>span:not(.discordFloatingIcon){display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  #sidebar,#app .discordFloating,#app .bubble,#app .welcome{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
