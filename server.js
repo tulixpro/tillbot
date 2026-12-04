@@ -31,9 +31,19 @@ if (!SECRET || SECRET.length < 32) {
   throw new Error("JWT_SECRET fehlt oder ist zu kurz (mindestens 32 Zeichen). In Render dauerhaft setzen; Serverstart wird aus Sicherheitsgründen abgebrochen.");
 }
 const TOKEN_SECRET = SECRET;
-const FRONTEND = process.env.FRONTEND_ORIGIN || "https://tulixpro.github.io";
+// Normalize FRONTEND_ORIGIN to an origin (scheme + host only). A path or trailing
+// slash in the Render environment variable otherwise causes mobile browsers to reject CORS.
+const configuredFrontend = process.env.FRONTEND_ORIGIN || "https://tulixpro.github.io";
+let normalizedFrontend = "https://tulixpro.github.io";
+try {
+  const parsedFrontend = new URL(configuredFrontend);
+  if (parsedFrontend.protocol === "https:") normalizedFrontend = parsedFrontend.origin;
+} catch {}
+const allowedFrontendOrigins = new Set(["https://tulixpro.github.io", normalizedFrontend]);
 app.use((req, res, next) => {
-  res.setHeader("Access-Control-Allow-Origin", FRONTEND);
+  const requestOrigin = req.headers.origin;
+  if (requestOrigin && !allowedFrontendOrigins.has(requestOrigin)) return res.sendStatus(403);
+  res.setHeader("Access-Control-Allow-Origin", requestOrigin || "https://tulixpro.github.io");
   res.setHeader("Vary", "Origin");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
