@@ -3,6 +3,30 @@ const API="https://tillbot.onrender.com", $=id=>document.getElementById(id);
 const syncVisualViewport=()=>{if(window.visualViewport&&matchMedia("(max-width: 820px)").matches){document.documentElement.style.setProperty("--tb-visual-height",Math.round(window.visualViewport.height)+"px")}else{document.documentElement.style.removeProperty("--tb-visual-height")}};
 syncVisualViewport();window.visualViewport?.addEventListener("resize",syncVisualViewport);window.addEventListener("orientationchange",()=>setTimeout(syncVisualViewport,180));let token=localStorage.getItem("tb-token"),user=null,registerMode=false,activeId=null,chats=[],busy=false,history=[],photoData=null,photoMime="image/jpeg",selectedChatModel="openai/gpt-oss-20b";
 const headers=()=>({"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})});
+// SHA-256 fallback for older iOS and in-app browsers without Web Crypto.
+function sha256Fallback(message){
+ const primes=[],isPrime=n=>{for(let j=2;j*j<=n;j++)if(n%j===0)return false;return true};
+ for(let n=2;primes.length<64;n++)if(isPrime(n))primes.push(n);
+ let H=primes.slice(0,8).map(n=>((Math.sqrt(n)%1)*0x100000000)|0);
+ const K=primes.map(n=>((Math.cbrt(n)%1)*0x100000000)|0);
+ const bitLength=message.length*8,words=new Array((((bitLength+64)>>9)<<4)+16).fill(0);
+ for(let i=0;i<message.length;i++)words[i>>2]|=(message.charCodeAt(i)&255)<<(24-(i%4)*8);
+ words[bitLength>>5]|=0x80<<(24-bitLength%32);
+ words[words.length-1]=bitLength;
+ const rotr=(x,n)=>(x>>>n)|(x<<(32-n));
+ for(let offset=0;offset<words.length;offset+=16){
+  const w=words.slice(offset,offset+16),old=H.slice();
+  for(let i=0;i<64;i++){
+   if(i>=16){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rotr(x,7)^rotr(x,18)^(x>>>3))+w[i-7]+(rotr(y,17)^rotr(y,19)^(y>>>10)))|0}
+   const [a,b,c,d,e,f,g,h]=H;
+   const t1=(h+(rotr(e,6)^rotr(e,11)^rotr(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0;
+   const t2=((rotr(a,2)^rotr(a,13)^rotr(a,22))+((a&b)^(a&c)^(b&c)))|0;
+   H=[(t1+t2)|0,a,b,c,(d+t1)|0,e,f,g];
+  }
+  H=H.map((v,i)=>(v+old[i])|0);
+ }
+ return H.map(v=>(v>>>0).toString(16).padStart(8,"0")).join("");
+}
 // Shared JSON API client used by authenticated workspace requests.
 async function api(path, options={}) {
   const controller = new AbortController();
@@ -78,12 +102,18 @@ window.tillbotAuthSubmit=async()=>{
   const challengeResponse=await fetch(API+"/api/auth/challenge",{cache:"no-store"});
   if(!challengeResponse.ok)throw Error("Sicherheitsprüfung momentan nicht verfügbar. Bitte später erneut versuchen.");
   const challenge=await challengeResponse.json();
-  if(!window.crypto?.subtle||!window.TextEncoder)throw Error("Dieser Browser unterstützt die Sicherheitsprüfung nicht. Bitte aktualisiere deinen Browser.");
-  const encoder=new TextEncoder(),prefix="0".repeat(Math.max(1,Math.min(5,Number(challenge.difficulty)||3)));
+  const prefix="0".repeat(Math.max(1,Math.min(5,Number(challenge.difficulty)||3)));
   let solution=null;
   for(let nonce=0;nonce<200000;nonce++){
-    const bytes=await crypto.subtle.digest("SHA-256",encoder.encode(challenge.nonce+":"+nonce));
-    const digest=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,"0")).join("");
+    const input=challenge.nonce+":"+nonce;
+    let digest;
+    if(window.crypto?.subtle&&window.TextEncoder){
+      const bytes=await window.crypto.subtle.digest("SHA-256",new TextEncoder().encode(input));
+      digest=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,"0")).join("");
+    }else{
+      digest=sha256Fallback(input);
+      if(nonce%256===255)await new Promise(resolve=>setTimeout(resolve,0));
+    }
     if(digest.startsWith(prefix)){solution=String(nonce);break;}
   }
   if(solution===null)throw Error("Sicherheitsprüfung konnte nicht abgeschlossen werden. Bitte erneut versuchen.");
@@ -233,7 +263,7 @@ $("saveDailyQuota").onclick=async()=>{const btn=$("saveDailyQuota");btn.disabled
 async function loadMaintenanceControl(){try{const m=await api("/api/maintenance");$("maintenanceAdminStatus").textContent=m.enabled?"● AKTIV – KI ist für Nutzer pausiert":"● AUS – KI ist verfügbar";$("maintenanceAdminStatus").className="maintenanceStatus "+(m.enabled?"isOn":"isOff");$("maintenanceAdminMessage").value=m.message||"";$("maintenanceToggle").textContent=m.enabled?"Wartungsmodus deaktivieren":"Wartungsmodus aktivieren";$("maintenanceToggle").dataset.enabled=String(m.enabled)}catch(e){$("maintenanceAdminStatus").textContent=e.message}}
 $("applyMaintenancePreset").onclick=()=>{const p=$("maintenancePreset").value;const texts={maintenance:"Wir verbessern TILLBOT gerade für dich. In Kürze sind wir wieder da.",update:"TILLBOT erhält gerade ein Update mit Verbesserungen. Wir sind bald wieder verfügbar.",short:"TILLBOT ist kurz pausiert. Bitte schau in wenigen Minuten wieder vorbei.",custom:""};if(p!=="custom")$("maintenanceAdminMessage").value=texts[p]};
 $("maintenanceToggle").onclick=async()=>{const btn=$("maintenanceToggle"),enabled=btn.dataset.enabled!=="true";btn.disabled=true;$("maintenanceAdminMsg").textContent="";try{await api("/api/admin/maintenance",{method:"PUT",body:JSON.stringify({enabled,message:$("maintenanceAdminMessage").value})});$("maintenanceAdminMsg").textContent=enabled?"Wartungsmodus aktiviert.":"Wartungsmodus deaktiviert.";await loadMaintenanceControl();await checkMaintenance()}catch(e){$("maintenanceAdminMsg").textContent=e.message}finally{btn.disabled=false}};
-async function runSecurityAudit(){const el=$("securityAuditResult"),btn=$("runSecurityAudit");btn.disabled=true;el.textContent="Prüfung läuft …";try{const a=await api("/api/admin/security-audit");el.innerHTML="";const head=document.createElement("p");head.className="auditSummary";head.textContent=a.score+"/"+a.total+" Checks bestanden · "+new Date(a.checkedAt).toLocaleString("de-DE");el.append(head);a.checks.forEach(c=>{const row=document.createElement("div");row.className="auditRow "+(c.ok?"auditOk":"auditFail");const title=document.createElement("strong");title.textContent=(c.ok?"✓ ":"⚠ ")+c.name;const detail=document.createElement("small");detail.textContent=c.detail;row.append(title,detail);el.append(row)});const note=document.createElement("small");note.className="auditDisclaimer";note.textContent=a.note;el.append(note)}catch(e){el.textContent="Prüfung fehlgeschlagen: "+e.message}finally{btn.disabled=false}}
+async function runSecurityAudit(){const el=$("securityAuditResult"),btn=$("runSecurityAudit");btn.disabled=true;el.textContent="Prüfung läuft …";try{const a=await api("/api/admin/security-audit");el.innerHTML="";const head=document.createElement("p");head.className="auditSummary";head.textContent=a.score+"/"+a.total+" ohne Warnung · "+(a.warnings||0)+" Hinweise · "+(a.failures||0)+" Fehler · "+new Date(a.checkedAt).toLocaleString("de-DE");el.append(head);a.checks.forEach(c=>{const row=document.createElement("div");row.className="auditRow "+(c.status==="warning"?"auditWarning":c.ok?"auditOk":"auditFail");const title=document.createElement("strong");title.textContent=(c.ok?"✓ ":c.status==="warning"?"△ HINWEIS: ":"⚠ FEHLER: ")+c.name;const detail=document.createElement("small");detail.textContent=c.detail;row.append(title,detail);el.append(row)});const note=document.createElement("small");note.className="auditDisclaimer";note.textContent=a.note;el.append(note)}catch(e){el.textContent="Prüfung fehlgeschlagen: "+e.message}finally{btn.disabled=false}}
 $("runSecurityAudit").onclick=runSecurityAudit;
 // Admin command palette: every action uses existing admin-authenticated API endpoints.
 const commandInput=$("adminCommand"),commandOutput=$("adminCommandOutput");
@@ -359,6 +389,21 @@ research:"Erstelle einen Rechercheplan mit Leitfrage, Unterfragen, Suchbegriffen
 checklist:"Wandle mein Vorhaben in eine praktische Checkliste mit Phasen, konkreten Aufgaben und überprüfbaren Ergebnissen um. Vorhaben: "+(text||"[Vorhaben]"),
 feedback:"Gib konstruktives Feedback zu meinem Entwurf. Nenne zuerst Stärken, dann konkrete Verbesserungen und zum Schluss eine überarbeitete Beispielversion. Entwurf: "+(text||"[Text oder Idee]"),
  website:"Du bist ein hilfreicher Website-Bau-Assistent. Entwickle eine moderne, responsive und barrierearme Website. Frage bei fehlenden Angaben gezielt nach Zweck, Zielgruppe, gewünschtem Stil und Seiten. Wenn genug Angaben vorliegen, liefere vollständige, zusammenhängende HTML-, CSS- und JavaScript-Dateien, erkläre wie sie lokal getestet werden und verwende keine kostenpflichtigen Dienste oder erfundenen APIs. Verwende nur Platzhalter für persönliche Daten und niemals echte Zugangsdaten. Website-Projekt: "+(text||"[Beschreibe deine Website-Idee]"),
+ factcheck:"Prüfe die folgende Aussage kritisch. Trenne gesicherte Fakten, plausible Einschätzungen und unklare Punkte. Nenne, welche Belege nötig wären, markiere mögliche Denkfehler und erfinde keine Quellen. Wenn du keinen Webzugriff hast, sage klar, dass du die Aktualität nicht verifizieren kannst. Aussage: "+(text||"[Aussage einfügen]"),
+ simplify:"Erkläre den folgenden Inhalt in einfacher, gut verständlicher Sprache. Behalte die wichtigen Details, erkläre Fachbegriffe und gib danach ein kurzes Beispiel sowie eine Zusammenfassung. Inhalt: "+(text||"[Text oder Thema]"),
+ proscons:"Analysiere die Optionen sachlich. Erstelle eine Tabelle mit Vorteilen, Nachteilen, Aufwand, Risiken und offenen Fragen. Triff keine voreilige Entscheidung und nenne, welche Informationen noch fehlen. Optionen: "+(text||"[Optionen einfügen]"),
+ decision:"Hilf mir, eine durchdachte Entscheidung zu treffen. Kläre zuerst Ziel und wichtige Kriterien, vergleiche die Möglichkeiten, benenne Unsicherheiten und schlage einen kleinen, risikoarmen nächsten Schritt vor. Entscheidung: "+(text||"[Worum geht es?]"),
+ data:"Analysiere die folgenden Daten oder Tabellen. Beschreibe Struktur, erkennbare Muster, Auffälligkeiten und mögliche Fehler. Berechne nur Werte, die aus den gelieferten Daten ableitbar sind, kennzeichne Annahmen und schlage passende Visualisierungen vor. Daten: "+(text||"[Daten einfügen]"),
+ meeting:"Wandle meine Notizen in ein übersichtliches Gesprächsprotokoll um: Thema, wichtigste Punkte, Entscheidungen, offene Fragen und Aufgaben. Weise Aufgaben nur dann Personen zu, wenn sie in den Notizen ausdrücklich genannt sind. Notizen: "+(text||"[Notizen einfügen]"),
+ social:"Erstelle drei unterschiedliche, passende Social-Media-Textvarianten: informativ, locker und kurz. Ergänze einen passenden Call-to-Action und optionale Hashtags. Erfinde keine Fakten und verwende keine persönlichen Daten. Thema: "+(text||"[Thema und Plattform]"),
+ promptbuilder:"Hilf mir, aus meiner Idee einen starken KI-Prompt zu machen. Ermittle Ziel, Kontext, gewünschtes Format, Ton und Einschränkungen. Stelle höchstens drei gezielte Rückfragen, wenn nötig. Gib anschließend einen klar strukturierten Prompt zum Kopieren aus. Meine Idee: "+(text||"[Was soll die KI tun?]"),
+ brainstormplus:"Entwickle 15 unterschiedliche Ideen und ordne sie nach Kategorien. Bewerte sie grob nach Nutzen, Aufwand und Originalität. Wähle anschließend drei realistische Favoriten und erkläre, wie ich sie testen kann. Thema: "+(text||"[Thema]"),
+ taskbreakdown:"Zerlege mein Vorhaben in kleine, konkrete Aufgaben. Gruppiere sie nach Reihenfolge, geschätztem Aufwand und Priorität. Markiere Abhängigkeiten und definiere ein klares Ergebnis für jeden Schritt. Vorhaben: "+(text||"[Vorhaben]"),
+ code_review:"Prüfe meinen Code auf Verständlichkeit, mögliche Fehler, Wartbarkeit und grundlegende Sicherheit. Erkläre jeden gefundenen Punkt mit Bezug auf den Code, schlage konkrete Verbesserungen vor und erfinde keine Laufzeittests. Code: "+(text||"[Code einfügen]"),
+ glossary:"Erstelle ein Glossar der wichtigsten Begriffe aus dem folgenden Text. Erkläre jeden Begriff in einfacher Sprache und gib ein kurzes Beispiel. Ergänze nur Begriffe, die im Inhalt vorkommen oder für das Verständnis nötig sind. Inhalt: "+(text||"[Text oder Thema]"),
+ study_schedule:"Erstelle einen realistischen Lernplan mit kurzen Lerneinheiten, Wiederholungen und Pausen. Teile den Stoff in sinnvolle Etappen und baue am Ende jeder Etappe eine kleine Selbstkontrolle ein. Fach, Stoff und verfügbarer Zeitraum: "+(text||"[Angaben einfügen]"),
+ email_reply:"Formuliere eine passende Antwort auf diese Nachricht. Achte auf einen höflichen, klaren Ton, greife die wichtigen Punkte auf und erfinde keine Zusagen oder Fakten. Gib bei Bedarf eine kurze und eine ausführlichere Version. Nachricht und gewünschte Wirkung: "+(text||"[Nachricht einfügen]"),
+ outline:"Erstelle eine klare Gliederung mit Einleitung, logisch aufgebauten Hauptpunkten und Schluss. Ergänze zu jedem Abschnitt Stichpunkte und weise auf mögliche Lücken oder Wiederholungen hin. Thema: "+(text||"[Thema]"),
  optimize:"Du bist Produkt- und UX-Optimierer für die Anwendung TILLBOT. Hilf mir, TILLBOT sinnvoll zu verbessern. Nenne konkrete Verbesserungen für Nutzen, Bedienung, Zuverlässigkeit, Datenschutz und Sicherheit. Priorisiere nach Wirkung und Aufwand und bevorzuge kostenlose, realistisch umsetzbare Änderungen. Behaupte nicht, Zugriff auf den Quellcode oder die Einstellungen zu haben. Wenn wichtige Informationen fehlen, stelle gezielte Rückfragen. Mein Vorschlag oder Problem: "+(text||"[Beschreibe, was an TILLBOT besser werden soll]")
  };
  p.value=templates[tool]||text;p.focus();p.dispatchEvent(new Event("input"));
