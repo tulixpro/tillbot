@@ -1087,3 +1087,50 @@ html,body{
 @media(prefers-reduced-motion:reduce){
   #app .chat{scroll-behavior:auto!important}
 }
+
+
+/* TILLBOT cinematic liquid-glass startup experience */
+.tb-startscreen{
+ isolation:isolate;overflow:hidden;gap:12px;
+ background:
+  radial-gradient(ellipse at 50% 42%,rgba(106,157,255,.25),transparent 30%),
+  radial-gradient(ellipse at 12% 88%,rgba(80,205,220,.16),transparent 34%),
+  radial-gradient(ellipse at 88% 14%,rgba(151,119,255,.15),transparent 32%),
+  linear-gradient(145deg,#f9fbff 0%,#eaf2ff 48%,#f8fbff 100%);
+}
+.tb-startscreen:before{
+ content:"";position:absolute;inset:-35%;z-index:-1;pointer-events:none;
+ background:conic-gradient(from 0deg,transparent 0 23%,rgba(101,157,255,.11) 31%,transparent 42% 60%,rgba(86,207,218,.10) 69%,transparent 80%);
+ filter:blur(34px);animation:tbStartAurora 12s linear infinite;
+}
+.tb-startscreen:after{
+ content:"";position:absolute;left:50%;bottom:0;width:min(760px,90vw);height:1px;
+ transform:translateX(-50%);background:linear-gradient(90deg,transparent,rgba(74,132,220,.38),rgba(83,198,213,.38),transparent);
+ box-shadow:0 0 26px rgba(67,139,220,.22);
+}
+.tb-start-orb{
+ position:relative;width:94px;height:94px;border-radius:30px;
+ background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(219,234,255,.76));
+ box-shadow:0 24px 70px rgba(44,100,190,.22),0 0 0 9px rgba(255,255,255,.24),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(150,185,235,.28);
+ animation:tbStartFloat 3s ease-in-out infinite,tbStartGlow 3.8s ease-in-out infinite;
+}
+.tb-start-orb:after{
+ content:"";position:absolute;inset:-10px;border:1.5px solid transparent;border-top-color:rgba(68,126,220,.8);border-right-color:rgba(69,194,207,.7);border-radius:34px;
+ animation:tbStartSpin 5.5s linear infinite;pointer-events:none;
+}
+.tb-start-orb img{width:50px;height:50px;filter:drop-shadow(0 5px 9px rgba(49,100,183,.18))}
+.tb-start-kicker{margin-top:18px;color:#7184a2;font-size:9px;letter-spacing:.24em;text-align:center}
+.tb-startscreen h1{font-size:clamp(42px,10vw,58px);letter-spacing:-.075em;filter:drop-shadow(0 8px 18px rgba(55,105,185,.10))}
+.tb-startscreen p{color:#64758f;font-size:14px;letter-spacing:.01em}
+.tb-start-status{margin-top:20px;color:#5477aa;font-size:9px;font-weight:850;letter-spacing:.2em;animation:tbStartStatus 1.8s ease-in-out infinite}
+.tb-start-loader{position:relative;width:min(210px,58vw);height:4px;margin-top:3px;border:1px solid rgba(255,255,255,.95);background:rgba(198,216,244,.58);box-shadow:0 4px 14px rgba(45,91,157,.08);backdrop-filter:blur(12px)}
+.tb-start-loader span{width:42%;background:linear-gradient(90deg,#77aaff,#4d82e4,#58cbd1);box-shadow:0 0 14px rgba(76,144,225,.48);animation:tbStartLoad 1.25s cubic-bezier(.45,0,.35,1) infinite}
+.tb-start-foot{display:flex;align-items:center;gap:9px;margin-top:8px;color:#91a0b6;font-size:8px;font-weight:800;letter-spacing:.18em}
+.tb-start-foot i{width:4px;height:4px;border-radius:50%;background:#63bfc8;box-shadow:0 0 9px rgba(75,190,202,.65)}
+.tb-startscreen.is-leaving{animation:tbStartFadeOut .52s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes tbStartAurora{to{transform:rotate(360deg)}}
+@keyframes tbStartSpin{to{transform:rotate(360deg)}}
+@keyframes tbStartGlow{50%{box-shadow:0 28px 78px rgba(44,100,190,.27),0 0 0 13px rgba(255,255,255,.16),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(150,185,235,.28)}}
+@keyframes tbStartStatus{50%{opacity:.52}}
+@media(max-width:480px){.tb-start-orb{width:84px;height:84px;border-radius:27px}.tb-start-orb img{width:46px;height:46px}.tb-start-kicker{font-size:8px;letter-spacing:.18em}.tb-start-foot{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.tb-startscreen:before,.tb-start-orb,.tb-start-orb:after,.tb-start-status{animation:none!important}}
