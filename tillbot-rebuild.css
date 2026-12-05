@@ -1178,3 +1178,55 @@ html,body{
 @media(prefers-reduced-motion:reduce){
  #sidebar,.moreMenuPanel{animation:none!important;transition:none!important}
 }
+
+
+/* Final drawer cleanup: compact, flat and cheaper to render. */
+#sidebar{
+ width:248px!important;max-width:80vw!important;
+ padding:14px 12px!important;
+ display:flex;flex-direction:column;gap:7px;
+ background:#fff!important;
+ border-right:1px solid #e6eaf0!important;
+ box-shadow:6px 0 18px rgba(20,32,52,.08)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ animation:none!important;transition:none!important;
+}
+#sidebar .brand{padding:3px 4px 10px!important;gap:9px}
+#sidebar .brandIcon{width:34px!important;height:34px!important}
+#sidebar .logo{font-size:17px!important;letter-spacing:.02em}
+#sidebar .brand small{font-size:8px!important;letter-spacing:.1em}
+#sidebar .sideSectionLabel,#sidebar .drawerSectionLabel,#sidebar .label{
+ margin:7px 4px 2px!important;font-size:8px!important;letter-spacing:.1em!important;
+}
+#sidebar .newChat,#sidebar .learnModeBtn,#sidebar .christmasCountdownOpen,
+#sidebar .toolsToggle,#sidebar .coreLaunchBtn,#sidebar .sidebottom>button{
+ min-height:34px!important;padding:7px 10px!important;border-radius:8px!important;
+ box-shadow:none!important;font-size:12px!important;
+}
+#sidebar .newChat{background:#2867d8!important;color:white!important}
+#sidebar button:not(.newChat){
+ background:#f6f8fb!important;border:1px solid #edf0f4!important;
+ color:#273244!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ transform:none!important;
+}
+#sidebar button:not(.newChat):hover{background:#edf3fc!important;border-color:#dbe5f4!important}
+#sidebar .powerTools{gap:4px!important}
+#sidebar .powerTools button,#sidebar #history button{
+ min-height:30px!important;padding:5px 8px!important;border-radius:7px!important;
+ font-size:11px!important;box-shadow:none!important;
+}
+#sidebar #history{min-height:0;contain:layout style;content-visibility:auto;contain-intrinsic-size:360px}
+#sidebar .powerTools{contain:layout style;content-visibility:auto;contain-intrinsic-size:700px}
+#sidebar .sidebottom{margin-top:auto;padding-top:8px;border-top:1px solid #edf0f4}
+#sidebar .sidebottom .sideProfile{padding:7px 4px!important}
+.moreMenuPanel{
+ background:#fff!important;border:1px solid #e6eaf0!important;
+ box-shadow:0 8px 22px rgba(20,32,52,.12)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ animation:none!important;transition:none!important;
+}
+.moreMenuPanel button{box-shadow:none!important;backdrop-filter:none!important}
+@media(max-width:600px){
+ #sidebar{width:min(248px,80vw)!important;max-width:80vw!important}
+}
