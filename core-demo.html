@@ -535,6 +535,8 @@ body.coreEmbedDemo #messages{max-height:300px;min-height:180px}
 <script>
 (()=>{
  'use strict';
+ let hasSession=false;try{hasSession=Boolean(localStorage.getItem('tb-token'))}catch{}
+ if(!hasSession){window.location.replace('./index.html');return;}
  const API='https://tillbot.onrender.com';
  const params=new URLSearchParams(location.search);
  if(params.get('embed')!=='1')document.body.classList.add('coreFullscreenDemo');
