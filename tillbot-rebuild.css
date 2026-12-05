@@ -490,3 +490,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .tb-cookie-banner{bottom:calc(112px + env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){#app .composerTools *,#app .suggestions *{transition:none!important}}
+
+@media(max-width:820px){body>.securityBadge{display:none!important}}
