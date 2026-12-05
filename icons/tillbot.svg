@@ -1,30 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TILLBOT">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TILLBOT Wolkenlogo">
   <defs>
-    <linearGradient id="tile" x1="48" y1="24" x2="468" y2="492" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#1b2a46"/>
-      <stop offset="1" stop-color="#0b1425"/>
-    </linearGradient>
-    <linearGradient id="mark" x1="135" y1="118" x2="384" y2="394" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#a99aff"/>
-      <stop offset=".52" stop-color="#8297ff"/>
-      <stop offset="1" stop-color="#53dfd0"/>
-    </linearGradient>
-    <linearGradient id="shine" x1="145" y1="130" x2="367" y2="380" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#fff" stop-opacity=".28"/>
-      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-    </linearGradient>
-    <filter id="glow" x="65" y="65" width="382" height="382" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
-      <feGaussianBlur stdDeviation="13"/>
-    </filter>
+    <linearGradient id="tile" x1="40" y1="24" x2="470" y2="490" gradientUnits="userSpaceOnUse"><stop stop-color="#172b50"/><stop offset="1" stop-color="#071326"/></linearGradient>
+    <linearGradient id="cloud" x1="125" y1="155" x2="393" y2="355" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".48" stop-color="#b9d9ff"/><stop offset="1" stop-color="#65e5e2"/></linearGradient>
+    <linearGradient id="shine" x1="170" y1="145" x2="345" y2="330" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="glow" x="55" y="65" width="402" height="390" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="18"/></filter>
   </defs>
-  <rect x="20" y="20" width="472" height="472" rx="132" fill="url(#tile)"/>
-  <rect x="21" y="21" width="470" height="470" rx="131" stroke="#dbe7ff" stroke-opacity=".12" stroke-width="2"/>
-  <path d="M256 105c-78 0-141 63-141 141 0 78 63 141 141 141s141-63 141-141c0-78-63-141-141-141Z" fill="url(#mark)" opacity=".16" filter="url(#glow)"/>
-  <path d="M155 185h202M256 185v164" fill="none" stroke="url(#mark)" stroke-width="39" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M155 185h202M256 185v164" fill="none" stroke="url(#shine)" stroke-width="9" stroke-linecap="round"/>
-  <circle cx="256" cy="349" r="23" fill="#56dfd0"/>
-  <circle cx="256" cy="349" r="9" fill="#102137"/>
-  <circle cx="155" cy="185" r="12" fill="#a99aff"/>
-  <circle cx="357" cy="185" r="12" fill="#56dfd0"/>
-  <path d="M116 385c36 37 85 59 140 59s104-22 140-59" fill="none" stroke="#dce8ff" stroke-opacity=".10" stroke-width="5" stroke-linecap="round"/>
+  <rect x="18" y="18" width="476" height="476" rx="136" fill="url(#tile)"/>
+  <rect x="19" y="19" width="474" height="474" rx="135" fill="none" stroke="#d7eaff" stroke-opacity=".22" stroke-width="2"/>
+  <path d="M151 350h218c40 0 72-31 72-70 0-36-27-66-62-70-10-61-62-106-125-106-58 0-108 39-122 93-47 3-84 42-84 89 0 35 28 64 63 64Z" fill="#63cfff" opacity=".34" filter="url(#glow)"/>
+  <path d="M151 350h218c40 0 72-31 72-70 0-36-27-66-62-70-10-61-62-106-125-106-58 0-108 39-122 93-47 3-84 42-84 89 0 35 28 64 63 64Z" fill="url(#cloud)" stroke="#fff" stroke-opacity=".72" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M112 286c0-41 31-74 72-78 14-50 59-85 112-85 47 0 89 27 108 68" fill="none" stroke="url(#shine)" stroke-width="13" stroke-linecap="round"/>
+  <circle cx="258" cy="250" r="29" fill="#2368c9"/>
+  <circle cx="258" cy="250" r="17" fill="#8df7f0"/>
+  <path d="M258 219v-18m0 98v-18m31-31h18m-98 0h18" stroke="#fff" stroke-opacity=".9" stroke-width="7" stroke-linecap="round"/>
+  <path d="M177 389h158" stroke="#9bcfff" stroke-opacity=".42" stroke-width="8" stroke-linecap="round"/>
 </svg>
