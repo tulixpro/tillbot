@@ -685,7 +685,7 @@ app.post("/api/core/game", auth, coreGameLimit, coreGameAccountLimit, async (_re
   const timeout = setTimeout(() => controller.abort(), 90_000);
   res.on("close", () => { if (!res.writableEnded) controller.abort(); });
   try {
-    const model = String(process.env.CORE_MODEL || "openai/gpt-oss-20b");
+    const model = String(coreMode==="math"?(process.env.CORE_MATH_MODEL||"openai/gpt-oss-120b"):(process.env.CORE_MODEL||"openai/gpt-oss-20b"));
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST", signal: controller.signal,
       headers: { Authorization: "Bearer " + process.env.GROQ_API_KEY, "Content-Type": "application/json" },
@@ -752,9 +752,9 @@ app.post("/api/core/chat", auth, coreAccountLimit, rateLimit({ windowMs: 60_000,
   }) : [];
   const answerMode = ["short", "balanced", "detailed"].includes(req.body?.answerMode) ? req.body.answerMode : "balanced";
   const answerGuidance = { short: "Antworte sehr knapp und auf den Punkt, möglichst in wenigen Sätzen.", balanced: "Halte Antworten standardmäßig kompakt, erweitere sie bei komplexen Fragen.", detailed: "Antworte ausführlich und strukturiert mit Erklärungen, Beispielen und sinnvollen Zwischenschritten." }[answerMode];
-  const coreMode = ["general","learning","coding","writing","research","planning","creative","analysis","roblox"].includes(req.body?.mode) ? req.body.mode : "general";
+  const coreMode = ["general","math","learning","coding","writing","research","planning","creative","analysis","roblox"].includes(req.body?.mode) ? req.body.mode : "general";
   const modeGuidance = {
-    general: "Arbeite als vielseitiger Assistent und wähle die passende Vorgehensweise.",
+    math: "Mathe-Modus: Löse die konkrete Aufgabe sorgfältig und altersgerecht auf Deutsch. Lies zuerst alle Angaben und die genaue Fragestellung; notiere bei Bedarf Gegeben, Gesucht und Einheiten. Wähle eine passende Methode und erkläre jeden Rechenschritt so, dass ein Schüler ihn nachvollziehen kann. Rechne mit ausreichender Genauigkeit, halte Einheiten konsequent fest und runde erst am Ende passend zur Aufgabe. Bevorzuge exakte Brüche/Wurzeln, wenn sinnvoll. Prüfe das Ergebnis unabhängig: setze es in die Ausgangsgleichung ein, rechne eine Gegenprobe oder schätze die Größenordnung. Bei Textaufgaben formuliere einen Antwortsatz. Erfinde keine Zwischenergebnisse und behaupte nicht, einen Taschenrechner oder ein CAS verwendet zu haben. Wenn die Aufgabe unleserlich, mehrdeutig oder unvollständig ist, benenne genau die fehlende Information statt zu raten. Wenn der Nutzer nur das Ergebnis möchte, halte die Erklärung kurz, aber prüfe trotzdem intern.",\n    general: "Arbeite als vielseitiger Assistent und wähle die passende Vorgehensweise.",
     learning: "Lernmodus: Erkläre schrittweise und verständlich, prüfe das Verständnis mit kleinen Fragen und gib hilfreiche Übungsaufgaben. Verrate bei Lernaufgaben nicht sofort jede Lösung.",
     coding: "Programmiermodus: Kläre bei Bedarf die Anforderungen, liefere vollständige und sichere Codebeispiele, nenne betroffene Dateien und erkläre Tests sowie mögliche Randfälle.",
     writing: "Schreibmodus: Unterstütze beim Strukturieren, Formulieren und Überarbeiten. Passe Ton und Format an den Zweck an und erfinde keine Fakten.",
@@ -772,8 +772,8 @@ app.post("/api/core/chat", auth, coreAccountLimit, rateLimit({ windowMs: 60_000,
     const coreConfig=Object.fromEntries(coreConfigResult.rows.map(x=>[x.key,x.value]));
     const adminInstructions=String(coreConfig.core_admin_instructions||"").trim().slice(0,4000);
     const adminStyle=({balanced:"Antworte ausgewogen: zuerst die direkte Lösung, dann eine kurze Erklärung.",concise:"Antworte knapp und direkt, ohne wichtige Details auszulassen.",detailed:"Antworte ausführlich, strukturiert und mit hilfreichen Beispielen."})[coreConfig.core_admin_style]||"Antworte ausgewogen und verständlich.";
-    const coreTemperature=Math.min(0.9,Math.max(0.1,Number(coreConfig.core_admin_temperature)||0.55));
-    const coreMaxTokens=Math.min(coreMode==="roblox"?3200:1800,Math.max(256,Number(coreConfig.core_admin_max_tokens)||(coreMode==="roblox"?2600:1100)));
+    const coreTemperature=coreMode==="math"?0.15:Math.min(0.9,Math.max(0.1,Number(coreConfig.core_admin_temperature)||0.55));
+    const coreMaxTokens=Math.min(coreMode==="roblox"?3200:coreMode==="math"?2600:1800,Math.max(256,Number(coreConfig.core_admin_max_tokens)||(coreMode==="roblox"?2600:coreMode==="math"?2000:1100)));
     const model = String(process.env.CORE_MODEL || "openai/gpt-oss-20b");
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
