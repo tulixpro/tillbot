@@ -364,6 +364,35 @@ button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px sol
 }
 @media(max-width:390px){body.coreFullscreenDemo .status{display:none}body.coreFullscreenDemo .chatHead>div:first-child span{display:none}body.coreFullscreenDemo .composer .send{flex-basis:58px;width:58px;min-width:58px}}
 @media(prefers-reduced-motion:reduce){.coreFeedbackDialog *,body.coreFullscreenDemo *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Consistent liquid-glass treatment inside the CORE iframe. */
+body.coreFullscreenDemo{background:radial-gradient(ellipse at 12% -10%,rgba(85,139,255,.14),transparent 52%),linear-gradient(155deg,#fbfcff,#f2f6fd)}
+body.coreFullscreenDemo .topbar,body.coreFullscreenDemo .chatCard,
+body.coreFullscreenDemo .composer,body.coreFullscreenDemo .coreFeedbackDialog{
+ border:1px solid rgba(220,231,247,.82);
+ background:rgba(255,255,255,.78);
+ -webkit-backdrop-filter:blur(24px) saturate(1.55);
+ backdrop-filter:blur(24px) saturate(1.55);
+ box-shadow:0 18px 52px rgba(29,53,93,.10),inset 0 1px 0 rgba(255,255,255,.98);
+}
+body.coreFullscreenDemo .topbar{border-radius:20px}
+body.coreFullscreenDemo .chatCard{border-radius:22px}
+body.coreFullscreenDemo .composer{border-radius:20px}
+body.coreFullscreenDemo button{
+ border:1px solid rgba(213,226,245,.88);
+ background:linear-gradient(155deg,rgba(255,255,255,.96),rgba(237,244,254,.84));
+ color:#334155;box-shadow:0 6px 18px rgba(30,58,100,.07),inset 0 1px 0 #fff;
+ -webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);
+}
+body.coreFullscreenDemo button:hover{border-color:#b9d0f2;box-shadow:0 10px 24px rgba(37,82,150,.12),inset 0 1px 0 #fff}
+body.coreFullscreenDemo .composer .send{background:linear-gradient(135deg,#5798ff,#2868d4);color:white;border-color:rgba(255,255,255,.65);box-shadow:0 9px 22px rgba(40,103,216,.25),inset 0 1px 0 rgba(255,255,255,.42)}
+body.coreFullscreenDemo .quickbar button{background:rgba(255,255,255,.76)}
+body.coreFullscreenDemo .msg{border-radius:17px}
+body.coreFullscreenDemo .coreFeedbackDialog{background:rgba(250,252,255,.94)}
+@media(max-width:680px){
+ body.coreFullscreenDemo .topbar,body.coreFullscreenDemo .chatCard{border-radius:14px}
+ body.coreFullscreenDemo .composer{border-radius:16px}
+}
 </style>
 <link rel="stylesheet" href="./christmas-theme.css?v=9">
 </head>
