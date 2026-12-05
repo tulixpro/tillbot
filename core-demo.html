@@ -414,6 +414,14 @@ button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px sol
 </div>
 <form class="composer" id="chat-form"><textarea id="message-input" rows="1" maxlength="2000" placeholder="Nachricht an TILLBOT CORE …" aria-label="Nachricht an TILLBOT CORE"></textarea><button class="send" id="send" type="submit" disabled>Senden ↑</button></form>
 <button type="button" id="core-feedback-open" class="coreFeedbackOpen">💬 Feedback geben</button><dialog id="core-feedback-dialog" class="coreFeedbackDialog" aria-labelledby="core-feedback-title"><form id="core-feedback-form"><h2 id="core-feedback-title">Feedback zu TILLBOT CORE</h2><p>Was funktioniert gut, was stört oder welche Funktion fehlt? Bitte keine Passwörter oder privaten Daten eintragen.</p><label for="core-feedback-category">Kategorie</label><select id="core-feedback-category"><option value="idea">Idee / Wunsch</option><option value="bug">Fehler</option><option value="design">Design</option><option value="other">Sonstiges</option></select><label for="core-feedback-message">Dein Feedback</label><textarea id="core-feedback-message" maxlength="2000" minlength="10" required placeholder="Beschreibe dein Feedback …"></textarea><div class="coreFeedbackActions"><button type="button" id="core-feedback-cancel">Abbrechen</button><button type="submit" id="core-feedback-send">Feedback senden</button></div><p id="core-feedback-status" role="status" aria-live="polite"></p></form></dialog>
+<div class="quickbar" aria-label="Weitere KI-Werkzeuge">
+<button type="button" data-prompt="Fasse den folgenden Inhalt strukturiert zusammen. Nenne Kernaussagen, wichtige Details und offene Fragen: ">📝 Zusammenfassen</button>
+<button type="button" data-prompt="Hilf mir beim Debuggen. Analysiere Fehlermeldung und Code, erkläre die wahrscheinliche Ursache und gib eine schrittweise Lösung: ">🛠 Debuggen</button>
+<button type="button" data-prompt="Erstelle einen konkreten Schritt-für-Schritt-Plan mit Prioritäten, Zeitblöcken und überprüfbaren Ergebnissen für: ">📅 Plan erstellen</button>
+<button type="button" data-prompt="Erstelle ein Quiz mit 8 Fragen zu diesem Thema. Stelle die Fragen nacheinander und gib nach meiner Antwort Feedback: ">🎯 Quiz</button>
+<button type="button" data-prompt="Vergleiche diese Möglichkeiten nach Vorteilen, Nachteilen, Aufwand und Risiken. Beende mit einer neutralen Einordnung: ">⚖ Vergleichen</button>
+<button type="button" data-prompt="Entwickle drei kreative Ansätze, jeweils mit kurzer Beschreibung und einem ersten umsetzbaren Schritt: ">✨ Ideen</button>
+</div>
 <div class="chatFoot"><span>Enter senden · Shift + Enter für Zeilenumbruch · max. 2.000 Zeichen</span><span id="count">0 Nachrichten</span></div>
 </section>
 
