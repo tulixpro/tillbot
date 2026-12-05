@@ -275,6 +275,77 @@ html.tb-lite-mode .shell{background:transparent!important}
 .chatHistoryPanel{padding:10px 13px;border-bottom:1px solid var(--border);background:#121621}.chatHistoryHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.chatHistoryHead strong{font-size:12px}.chatHistoryHead span,.chatHistoryEmpty{color:var(--muted);font-size:10px}.savedChatList{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px;max-height:210px;overflow:auto}.savedChatItem{display:flex;align-items:center;gap:6px;min-width:0;padding:6px;border:1px solid var(--border);border-radius:9px;background:var(--surface-2)}.savedChatOpen{flex:1;min-width:0;justify-content:flex-start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.savedChatDelete{flex:0 0 auto;min-width:32px;padding:5px;color:#f0b8c2}.chatHistoryEmpty{margin:4px 0}@media(max-width:680px){.chatHistoryHead{align-items:flex-start;flex-direction:column}.savedChatList{grid-template-columns:1fr;max-height:180px}.chatHistoryPanel{padding:8px 9px}}
 
 /* System Check installer section inside Project Studio */
+
+/* TILLBOT CORE — pronounced liquid-glass treatment */
+:root{
+ --glass-line:rgba(190,218,255,.25);
+ --glass-fill:rgba(255,255,255,.075);
+ --glass-highlight:rgba(255,255,255,.19);
+}
+body{background:
+ radial-gradient(900px 520px at 12% -8%,rgba(113,143,255,.27),transparent 62%),
+ radial-gradient(760px 480px at 92% 18%,rgba(65,226,210,.19),transparent 60%),
+ radial-gradient(650px 500px at 50% 110%,rgba(105,117,226,.13),transparent 65%),
+ #070c16}
+.topbar,.chatCard,.hero,.notice,.noticeDisclosure,.game-disclosure,.game-studio,details.tutorial,.currentAi{
+ background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035))!important;
+ border:1px solid var(--glass-line)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(5,12,25,.22),0 22px 65px rgba(0,0,0,.28)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(175%);
+ backdrop-filter:blur(24px) saturate(175%);
+}
+.topbar{border-radius:24px!important}
+.hero{border-radius:26px!important}
+.chatCard,.game-studio{border-radius:23px!important}
+.chatHead,.composer{background:rgba(7,15,28,.32)!important;border-color:rgba(190,218,255,.16)!important}
+.msg,.tutorialGrid article,.answer-setting select,.game-prompt{
+ background:rgba(255,255,255,.065)!important;
+ border:1px solid rgba(190,218,255,.19)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(160%);
+ backdrop-filter:blur(18px) saturate(160%);
+}
+.msg.user{background:linear-gradient(135deg,rgba(110,145,255,.36),rgba(66,210,210,.18))!important;border-color:rgba(164,195,255,.38)!important}
+button{
+ position:relative;isolation:isolate;overflow:hidden;
+ border:1px solid rgba(197,220,255,.3)!important;
+ border-radius:14px!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.17),rgba(255,255,255,.055))!important;
+ color:#f4f8ff!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(0,0,0,.16),0 7px 22px rgba(0,0,0,.2)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(190%);
+ backdrop-filter:blur(18px) saturate(190%);
+ transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,border-color .22s,background .22s!important;
+}
+button::before{
+ content:"";position:absolute;z-index:-1;inset:1px 1px 52%;border-radius:inherit;
+ background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0));
+ pointer-events:none;opacity:.85;
+}
+button:hover:not(:disabled){
+ transform:translateY(-2px) scale(1.015)!important;
+ border-color:rgba(177,218,255,.62)!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.23),rgba(111,154,220,.12))!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 12px 30px rgba(50,119,205,.22),0 0 24px rgba(93,194,225,.1)!important;
+}
+button:active:not(:disabled){transform:translateY(1px) scale(.975)!important;box-shadow:inset 0 2px 8px rgba(0,0,0,.24)!important}
+button.send,button.game-create{
+ background:linear-gradient(120deg,rgba(148,169,255,.96),rgba(94,224,220,.9))!important;
+ color:#071321!important;border:1px solid rgba(255,255,255,.55)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 9px 28px rgba(94,170,230,.3)!important;
+}
+button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #a9eaff!important;outline-offset:3px}
+.status{background:rgba(35,181,154,.13)!important;border-color:rgba(123,237,211,.35)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.status i{box-shadow:0 0 14px rgba(104,255,218,.85)!important}
+@media(max-width:680px){
+ .topbar{border-radius:0 0 20px 20px!important}
+ .chatCard{border-radius:20px 20px 0 0!important}
+ button{min-height:39px;border-radius:13px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ button{transition:none!important}
+ button:hover:not(:disabled),button:active:not(:disabled){transform:none!important}
+}
+
 </style>
 <link rel="stylesheet" href="./christmas-theme.css?v=9">
 </head>
