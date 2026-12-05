@@ -191,3 +191,79 @@ body.tb-winter .discordPromoHome,body.tb-winter .discordPromoAuth{border-color:c
  #app .bubble.bot .codeCard pre{padding:12px;font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){#app .bubble.bot .thinkingDots i{animation:none}}
+
+
+/* TILLBOT quiet UI polish: less chrome, fewer competing accents. */
+:root{
+ --bg:#fff;--sidebar:#fafbfc;--panel:#fff;--soft:#f6f7f9;
+ --ink:#191d24;--muted:#747c88;--line:#e9ecf0;--accent:#2563eb;
+ --accent-soft:#f1f5ff;--radius:14px;
+}
+body{background:#fff;color:#191d24}
+#systemNotice{padding:9px 16px;border-color:#e9ecf0;background:#f8fafc;color:#525d6b}
+.auth{justify-content:flex-start;padding:clamp(28px,6vh,64px) 18px 24px;background:#fff}
+.authbox{width:min(420px,100%);padding:30px;border:1px solid #eceff3;border-radius:18px;box-shadow:0 8px 34px #10182808}
+.authBrand{margin-bottom:22px}
+.authIntro h1{font-size:28px;letter-spacing:-1.25px}
+.authPill{border-color:#edf0f4;background:#fafbfc}
+.authTabs{border-color:#edf0f4;background:#f7f8fa}
+.authTabs button.selected{box-shadow:0 1px 3px #10182812}
+.authInputWrap{min-height:44px;border-color:#e6e9ee;border-radius:9px}
+.primary,.authSubmit{border-color:#202631;background:#202631;border-radius:9px;box-shadow:none}
+.primary:hover,.authSubmit:hover{background:#343b48}
+.publicDemo,.discordPromo{border-color:#eceff3;background:#fafbfc}
+.discordPromoButton,.publicDemo a{background:#303846}
+#sidebar{flex-basis:248px;width:248px;padding:15px 11px;background:#fafbfc;border-color:#edf0f3}
+#sidebar .brand{margin-bottom:8px;padding-bottom:13px}
+.sideSectionLabel,.drawerSectionLabel,.label{margin-top:9px;color:#9299a4;font-size:9px;letter-spacing:.11em}
+#sidebar .newChat{min-height:40px;border-color:#e7eaf0;border-radius:9px}
+#sidebar .learnModeBtn,#sidebar .toolsToggle,#sidebar .sidebottom button{min-height:35px;color:#59616d}
+#sidebar .coreLaunchBtn{min-height:51px;border-color:#e9edf3;border-radius:10px}
+#sidebar .coreOrb{background:#f0f4fb;color:#526b96}
+#sidebar #history button{min-height:32px;color:#59616d}
+#sidebar .sidebottom{border-color:#eceff3}
+#app main>header{min-height:56px;padding:0 20px;border-color:#eceff3}
+.headTitle strong{font-size:12px;font-weight:700}
+.headTitle small{font-size:9px;letter-spacing:.08em}
+.modelPickerBtn,.performanceModeBtn,.moreMenuBtn{border-color:#e8ebf0;border-radius:8px;color:#586170}
+#app .chat{max-width:980px;padding-top:clamp(24px,5vh,48px)}
+#app .welcome .cloud{width:42px;height:42px;margin-bottom:16px;border-color:#edf0f3;border-radius:13px;background:#fafbfc}
+#app .welcome h1{font-size:clamp(28px,3.8vw,39px);font-weight:620;letter-spacing:-1.5px}
+#app .welcome .muted{font-size:13px;color:#7a828d}
+#app .suggestions{gap:7px;margin-top:20px}
+#app .suggestions button{min-height:36px;padding:8px 12px;border-color:#e9ecf1;border-radius:9px;color:#535d6b}
+#app .suggestions button:hover{border-color:#d6dce6;background:#f8fafc}
+.tillbot-guide{border-color:#edf0f3;background:#fbfcfd}
+.discordPromoHome{border-color:#edf0f3;background:#fbfcfd}
+.composerArea{padding:12px 18px 18px;background:#fff}
+.composer{border:1px solid #e5e9ef;border-radius:14px;background:#fff;box-shadow:0 5px 22px #1018280a}
+.composer:focus-within{border-color:#cbd6e8;box-shadow:0 0 0 3px #2563eb0b}
+.composer textarea{color:#202631}
+.composerTools button{border-radius:8px;color:#687282}
+.composerTools #send{background:#202631;color:#fff}
+.composer>small{color:#9aa1ab}
+#app .bubble.user{border-color:#e7ebf2;border-radius:15px 15px 5px 15px;background:#f5f7fa;color:#29313d;box-shadow:none}
+#app .bubble.bot{padding:18px 20px;border-color:#edf0f3;border-radius:14px;box-shadow:none}
+#app .bubble.bot .assistantHeading{font-weight:680}
+#app .bubble.bot .codeCard{border-color:#e9edf2;border-radius:10px}
+#app .bubble.bot .codeHead{background:#f7f8fa;border-color:#eceff3}
+#app .bubble.bot .codeCard pre{background:#fbfcfd}
+#app .bubble.bot .messageActions{border-color:#eff1f4}
+.discordFloating{border:1px solid #e9edf2;background:#fff;box-shadow:0 4px 18px #1018280d}
+#settingsDialog,#adminDialog{border-color:#e9edf2;border-radius:16px;box-shadow:0 20px 70px #10182820}
+#settingsDialog .settingsHead,#adminDialog .settingsHead{border-color:#edf0f3}
+#premiumPreviewCard .premiumHero{background:#252d3a}
+#premiumPreviewCard .premiumFeature{border-color:#eceff3;background:#fafbfc}
+.tb-cookie-banner{border-color:#e9edf2;border-radius:14px;box-shadow:0 10px 40px #10182816}
+.tb-cookie-reopen{border-color:#e9edf2;box-shadow:0 3px 12px #1018280c}
+.tb-safety-notice{border-color:#f0f2f5;background:#fbfcfd}
+body.tb-winter::before{display:none!important}
+#sidebar .christmasCountdownOpen,#christmasCountdownDialog{display:none!important}
+@media(max-width:820px){
+ #sidebar{background:#fff}
+ #app main>header{padding:0 12px}
+ .composerArea{padding:8px 10px max(10px,env(safe-area-inset-bottom))}
+ #app .bubble.bot{padding:14px 13px;border-radius:12px}
+ .auth{padding-top:22px}
+ .authbox{padding:23px 19px}
+}
