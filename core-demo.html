@@ -523,7 +523,26 @@ button:hover:not(:disabled){
  button{transition:none!important;transform:none!important}
 }
 
-\n/* Minimal attachment picker: one plus button, no camera or media shortcuts. */\n.composer{align-items:flex-end}.attach-button{flex:0 0 42px;width:42px;height:42px;min-height:42px;padding:0;border-radius:14px;font-size:26px;font-weight:400;line-height:1;color:#dce9ff!important;background:rgba(125,164,220,.13)!important;border-color:rgba(165,197,245,.25)!important}.attach-button:hover{transform:translateY(-1px)}.attachment-tray{display:flex;flex-wrap:wrap;gap:7px;padding:8px 13px 0}.attachment-tray[hidden]{display:none}.attachment-chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 9px;border:1px solid rgba(165,197,245,.22);border-radius:10px;background:rgba(125,164,220,.10);color:#dce9ff;font-size:11px}.attachment-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.attachment-chip button{min-height:22px;padding:2px 6px;font-size:12px}\n@media(max-width:680px){.attach-button{flex-basis:40px;width:40px;height:40px;min-height:40px}.attachment-tray{padding:7px 9px 0}}\n</style>
+
+/* Minimal, mobile-first CORE composer: one plus button and a clear send action. */
+body.coreFullscreenDemo .composer{display:flex;align-items:flex-end;gap:9px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-radius:20px;background:rgba(13,20,33,.88);border:1px solid rgba(174,199,239,.18);box-shadow:0 12px 32px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+body.coreFullscreenDemo .composer textarea{flex:1 1 auto;width:0;min-width:0;min-height:46px;max-height:144px;resize:none;padding:12px 14px;border:1px solid rgba(165,190,228,.18)!important;border-radius:15px!important;background:rgba(5,12,23,.72)!important;color:#f4f7ff!important;font-size:16px;line-height:1.4;outline:none}
+body.coreFullscreenDemo .composer textarea::placeholder{color:#8f9db3}
+body.coreFullscreenDemo .composer textarea:focus{border-color:rgba(133,177,255,.7)!important;box-shadow:0 0 0 3px rgba(91,145,240,.12)}
+body.coreFullscreenDemo .composer .attach-button{flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;border-radius:14px;font-size:27px;font-weight:400;line-height:1;color:#e5efff!important;background:rgba(116,157,221,.13)!important;border:1px solid rgba(165,197,245,.25)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+body.coreFullscreenDemo .composer .attach-button:hover{background:rgba(116,157,221,.22)!important;transform:translateY(-1px)}
+body.coreFullscreenDemo .composer .send{flex:0 0 76px;width:76px;min-width:76px;min-height:44px;border-radius:14px;font-size:12px;font-weight:700}
+.attachment-tray{display:flex;flex-wrap:wrap;gap:7px;padding:8px 13px 0}
+.attachment-tray[hidden]{display:none}
+.attachment-chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:7px 10px;border:1px solid rgba(165,197,245,.22);border-radius:11px;background:rgba(125,164,220,.10);color:#dce9ff;font-size:11px}
+.attachment-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attachment-chip button{min-width:26px;min-height:24px;padding:2px 6px;border-radius:8px;font-size:14px}
+@media(max-width:680px){
+ body.coreFullscreenDemo .composer{gap:7px;padding:8px 9px calc(8px + env(safe-area-inset-bottom));border-radius:17px}
+ body.coreFullscreenDemo .composer .attach-button{flex-basis:42px;width:42px;height:42px;min-height:42px}
+ body.coreFullscreenDemo .composer .send{flex-basis:64px;width:64px;min-width:64px;min-height:42px;padding:0 6px;font-size:11px}
+ .attachment-tray{padding:7px 9px 0}
+}\n</style>
 <link rel="stylesheet" href="./christmas-theme.css?v=13">
 
 <style>
@@ -644,7 +663,7 @@ body.coreEmbedDemo #messages{max-height:300px;min-height:180px}
  });
  const form=$('chat-form'),input=$('message-input'),send=$('send'),messages=$('messages'),count=$('count'),status=$('demo-status'),newChat=$('new-chat'),exportChat=$('export-chat'),copyChat=$('copy-chat'),exportMarkdown=$('export-chat-md'),scrollLatest=$('scroll-latest'),answerMode=$('answer-mode'),stopButton=$('stop-chat');
  const filePicker=$('chat-files'),attachButton=$('attach-files'),attachmentTray=$('attachment-tray');let selectedFiles=[];
- const renderAttachments=()=>{if(!attachmentTray)return;attachmentTray.replaceChildren();attachmentTray.hidden=!selectedFiles.length;selectedFiles.forEach((file,index)=>{const chip=document.createElement('span');chip.className='attachment-chip';const name=document.createElement('span');name.textContent=file.name+' · '+Math.max(1,Math.round(file.size/1024))+' KB';const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label',file.name+' entfernen');remove.addEventListener('click',()=>{selectedFiles.splice(index,1);renderAttachments()});chip.append(name,remove);attachmentTray.append(chip)})};
+ const renderAttachments=()=>{if(!attachmentTray)return;attachmentTray.replaceChildren();attachmentTray.hidden=!selectedFiles.length;selectedFiles.forEach((file,index)=>{const chip=document.createElement('span');chip.className='attachment-chip';const name=document.createElement('span');name.textContent=file.name+' · '+Math.max(1,Math.round(file.size/1024))+' KB';const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label',file.name+' entfernen');remove.addEventListener('click',()=>{selectedFiles.splice(index,1);renderAttachments();send.disabled=busy||(!input.value.trim()&&!selectedFiles.length)});chip.append(name,remove);attachmentTray.append(chip)});send.disabled=busy||(!input.value.trim()&&!selectedFiles.length)};
  attachButton?.addEventListener('click',()=>filePicker?.click());filePicker?.addEventListener('change',()=>{selectedFiles=[...selectedFiles,...Array.from(filePicker.files||[])].slice(0,8);filePicker.value='';renderAttachments();send.disabled=busy||(!input.value.trim()&&!selectedFiles.length)});
  const readTextAttachments=async()=>{const allowed=/\.(txt|md|csv|json|log|xml|ya?ml|html|css|js|ts|py)$/i;const usable=selectedFiles.filter(file=>allowed.test(file.name)&&file.size<=150000);const skipped=selectedFiles.filter(file=>!usable.includes(file));let blocks=[],remaining=14000,truncated=false;for(const file of usable){if(remaining<=0){truncated=true;break}const header='\\n\\n--- Datei: '+file.name+' ---\\n';const content=await file.text();const chunk=content.slice(0,remaining);remaining-=chunk.length;if(chunk.length<content.length)truncated=true;blocks.push(header+chunk)}if(skipped.length)blocks.push('\\n\\nHinweis: Diese Dateien wurden nicht eingelesen (Format nicht unterstützt oder Datei über 150 KB): '+skipped.map(file=>file.name).join(', ')+'.');if(truncated)blocks.push('\\n\\nHinweis: Der Dateiinhalt wurde auf insgesamt 14.000 Zeichen begrenzt.');return blocks.join('')};
  if(!form||!input||!send||!messages||!stopButton)return;
