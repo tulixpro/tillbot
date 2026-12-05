@@ -602,3 +602,88 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 @media(prefers-reduced-motion:reduce){
  #app .suggestions button,.composerTools button,.modelPickerBtn,.performanceModeBtn,.moreMenuBtn{transition:none!important}
 }
+
+
+/* Global liquid-glass controls: one coherent treatment for every interactive button. */
+button,.button,.primary,.authSubmit,.discordPromoButton,
+.publicDemo a[role="button"],#sidebar a[role="button"]{
+ -webkit-tap-highlight-color:transparent;
+ border:1px solid rgba(208,222,244,.82);
+ border-radius:12px;
+ background:linear-gradient(155deg,rgba(255,255,255,.94),rgba(239,245,254,.82));
+ color:#334155;
+ box-shadow:0 7px 20px rgba(34,58,96,.075),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(205,220,241,.35);
+ -webkit-backdrop-filter:blur(16px) saturate(1.55);
+ backdrop-filter:blur(16px) saturate(1.55);
+}
+button:not(:disabled),.button:not(:disabled),a[role="button"]{
+ transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,border-color .22s,background .22s,color .22s;
+}
+button:not(:disabled):hover,.button:not(:disabled):hover,a[role="button"]:hover{
+ border-color:rgba(132,170,228,.8);
+ box-shadow:0 11px 26px rgba(35,76,139,.12),inset 0 1px 0 #fff;
+}
+button:not(:disabled):active,.button:not(:disabled):active,a[role="button"]:active{
+ transform:translateY(1px) scale(.975);
+ box-shadow:0 3px 10px rgba(35,76,139,.09),inset 0 1px 0 rgba(255,255,255,.9);
+}
+button:focus-visible,.button:focus-visible,a[role="button"]:focus-visible{
+ outline:3px solid rgba(65,132,235,.35)!important;outline-offset:3px;
+}
+button:disabled{box-shadow:none;filter:saturate(.55)}
+/* Keep quiet navigation buttons glassy without making them visually loud. */
+#sidebar button,#systemNotice button,.authTabs button,.powerTools button,
+#sidebar #history button,.messageActions button,.composerTools button,
+.moreMenuPanel button,.settingsGroup button,.adminActions button,
+.tb-cookie-actions button,.tb-cookie-reopen{
+ background:linear-gradient(155deg,rgba(255,255,255,.88),rgba(240,245,253,.72));
+ border-color:rgba(213,225,242,.74);
+ box-shadow:0 4px 13px rgba(36,60,98,.045),inset 0 1px 0 rgba(255,255,255,.96);
+}
+#sidebar .newChat,.primary,.authSubmit,.composerTools #send,
+.discordPromoButton,.tb-cookie-actions button.primary,
+.settingsGroup button.primary,.adminActions button.primary{
+ color:#fff!important;
+ border-color:rgba(255,255,255,.58);
+ background:linear-gradient(135deg,#70aaff 0%,#4387ed 48%,#285fc4 100%);
+ box-shadow:0 9px 24px rgba(44,105,215,.23),inset 0 1px 0 rgba(255,255,255,.42);
+}
+button.danger,.projectStudioActions .danger,.savedPrompt .deleteSavedPrompt{
+ color:#a83249!important;border-color:rgba(214,125,143,.55)!important;
+ background:linear-gradient(145deg,rgba(255,248,249,.95),rgba(255,232,237,.82))!important;
+ box-shadow:0 5px 16px rgba(166,49,76,.08),inset 0 1px 0 #fff!important;
+}
+#sidebar .sidebottom button,#sidebar .learnModeBtn,#sidebar .toolsToggle,
+#sidebar #history button,.powerTools button{
+ justify-content:flex-start;text-align:left;
+}
+.authTabs button.selected{
+ background:linear-gradient(145deg,#fff,#edf4ff)!important;
+ border-color:rgba(157,186,231,.65);
+ color:#245bb8;
+ box-shadow:0 5px 14px rgba(42,91,165,.10),inset 0 1px 0 #fff;
+}
+/* Small, quick entrance transitions for drawers, dialogs, menus and newly opened panels. */
+@keyframes tbGlassPop{from{opacity:0;transform:translateY(9px) scale(.985);filter:blur(3px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes tbGlassBackdrop{from{opacity:0}to{opacity:1}}
+@keyframes tbGlassSlide{from{opacity:.5;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+dialog[open]{animation:tbGlassPop .24s cubic-bezier(.2,.8,.2,1) both}
+dialog[open]::backdrop{animation:tbGlassBackdrop .2s ease-out both}
+#sidebar.open{animation:tbGlassSlide .22s cubic-bezier(.2,.8,.2,1) both}
+.moreMenuPanel:not(.hidden),#chat-history-panel:not([hidden]),
+#chat-search-panel:not([hidden]),#prompt-library:not([hidden]),
+#project-studio:not([hidden]),.tb-cookie-banner:not([hidden]){
+ animation:tbGlassPop .2s cubic-bezier(.2,.8,.2,1) both;
+ transform-origin:top center;
+}
+details[open]>.notice,details[open]>.game-studio,details[open]>.tutorialGrid{
+ animation:tbGlassPop .22s ease-out both;
+}
+#app .bubble.bot,#app .bubble.user{animation:tbGlassPop .22s ease-out both}
+@media(prefers-reduced-motion:reduce){
+ dialog[open],dialog[open]::backdrop,#sidebar.open,.moreMenuPanel:not(.hidden),
+ #chat-history-panel:not([hidden]),#chat-search-panel:not([hidden]),
+ #prompt-library:not([hidden]),#project-studio:not([hidden]),
+ .tb-cookie-banner:not([hidden]),details[open]>.notice,
+ details[open]>.game-studio,#app .bubble.bot,#app .bubble.user{animation:none!important}
+}
