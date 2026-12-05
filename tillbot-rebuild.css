@@ -726,3 +726,53 @@ details[open]>.notice,details[open]>.game-studio,details[open]>.tutorialGrid{
 @media(prefers-reduced-motion:reduce){#app.layout,#app .chat,#app .composerArea{scroll-behavior:auto!important;transition:none!important}}
 
 @media(max-width:680px){.publicDemoEmbed iframe{height:680px;min-height:680px;border-radius:14px}.publicDemoEmbed{margin-top:18px}}
+
+
+/* Mobile clean-up: stop the drawer edge, cookie controls and notices from stacking. */
+@media(max-width:820px){
+ #sidebar{position:fixed!important;top:0!important;left:0!important;bottom:0!important;height:100dvh!important;max-height:100dvh!important;z-index:1200!important;transform:translate3d(calc(-100% - 18px),0,0)!important;visibility:hidden!important;pointer-events:none!important;border-right:0!important;box-shadow:none!important;transition:transform .26s cubic-bezier(.2,.8,.2,1),visibility .26s!important}
+ #sidebar.open{transform:translate3d(0,0,0)!important;visibility:visible!important;pointer-events:auto!important;box-shadow:18px 0 48px rgba(15,23,42,.16)!important}
+ #app.layout{margin:0!important;padding:0!important;border:0!important}
+ #app.layout>main{width:100vw!important;max-width:100vw!important;margin:0!important;padding-left:0!important;border-left:0!important}
+ #app main>header{padding-left:max(10px,env(safe-area-inset-left))!important}
+ .tb-safety-notice{display:none!important}
+ .securityBadge,.versionBadge{display:none!important}
+ .tb-cookie-banner{position:fixed!important;left:10px!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;z-index:1500!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;max-height:30dvh!important;overflow:auto!important;padding:11px 12px!important;border-radius:17px!important;background:rgba(248,251,255,.92)!important;-webkit-backdrop-filter:blur(28px) saturate(1.7)!important;backdrop-filter:blur(28px) saturate(1.7)!important;box-shadow:0 18px 48px rgba(24,43,76,.18),inset 0 1px 0 #fff!important}
+ .tb-cookie-copy{min-width:0!important}
+ .tb-cookie-copy .tb-cookie-kicker{font-size:9px!important}
+ .tb-cookie-copy h2{margin:2px 0 3px!important;font-size:13px!important}
+ .tb-cookie-copy p{display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important;margin:0!important;font-size:10px!important;line-height:1.35!important}
+ .tb-cookie-copy>a{font-size:10px!important}
+ .tb-cookie-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+ .tb-cookie-actions button{min-width:0!important;min-height:36px!important;padding:6px 4px!important;font-size:10px!important;white-space:normal!important}
+ .tb-cookie-options{display:grid!important;grid-template-columns:1fr!important;gap:6px!important}
+ .tb-cookie-reopen{position:fixed!important;left:auto!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;z-index:1499!important;max-width:calc(100vw - 20px)!important;min-height:38px!important}
+ .tb-startscreen{padding:24px!important}
+}
+@media(max-width:480px){
+ .tb-cookie-banner{left:8px!important;right:8px!important;max-height:26dvh!important;padding:9px 10px!important}
+ .tb-cookie-copy p{-webkit-line-clamp:1!important}
+ .tb-cookie-actions button{font-size:9px!important;min-height:34px!important}
+ #sidebar{width:min(300px,86vw)!important;max-width:86vw!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #sidebar{transition:none!important}
+ .tb-startscreen,.tb-startscreen *{animation:none!important;transition:none!important}
+}
+
+/* TILLBOT first-launch screen: short, branded, and skippable on repeat visits. */
+.tb-startscreen{position:fixed;inset:0;z-index:5000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(ellipse at 50% 35%,rgba(95,150,255,.18),transparent 42%),linear-gradient(145deg,#fbfdff,#edf4ff 58%,#f8fbff);color:#14233b;animation:tbStartFadeIn .35s ease-out both}
+.tb-start-orb{display:grid;place-items:center;width:78px;height:78px;border:1px solid rgba(255,255,255,.9);border-radius:26px;background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(226,237,255,.78));box-shadow:0 18px 48px rgba(44,100,190,.18),inset 0 1px 0 #fff;animation:tbStartFloat 2.4s ease-in-out infinite}
+.tb-start-orb img{width:42px;height:42px;object-fit:contain}
+.tb-start-kicker{margin-top:12px;color:#71809a;font-size:10px;font-weight:800;letter-spacing:.2em}
+.tb-startscreen h1{margin:0;font-size:clamp(34px,8vw,48px);font-weight:780;letter-spacing:-.06em;background:linear-gradient(100deg,#152b4c,#3477d7);background-clip:text;-webkit-background-clip:text;color:transparent}
+.tb-startscreen p{margin:0;color:#7a8799;font-size:14px}
+.tb-start-loader{width:92px;height:3px;margin-top:22px;overflow:hidden;border-radius:9px;background:#dce7f7}
+.tb-start-loader span{display:block;width:35%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#79adff,#316fdb);animation:tbStartLoad .85s ease-in-out infinite}
+.tb-startscreen.is-leaving{pointer-events:none;animation:tbStartFadeOut .36s ease-in forwards}
+@keyframes tbStartFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes tbStartFadeOut{to{opacity:0;visibility:hidden}}
+@keyframes tbStartFloat{50%{transform:translateY(-5px) scale(1.025)}}
+@keyframes tbStartLoad{from{transform:translateX(-120%)}to{transform:translateX(300%)}}
+.sideAboutLink{display:block;margin:7px 3px;padding:8px 10px;border:1px solid rgba(213,225,242,.72);border-radius:11px;color:#53637a;text-decoration:none;font-size:12px;background:rgba(255,255,255,.6)}
+.sideAboutLink:hover{background:rgba(255,255,255,.9);border-color:#b9d0f2}
