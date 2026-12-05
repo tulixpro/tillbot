@@ -132,7 +132,7 @@ async function admin(req, res, next) {
 
 // Serve only explicitly public frontend files from this repository. Never expose server/database sources or package metadata.
 const path = require("path");
-const publicRootFiles = new Set(["index.html","studio.html","updates.html","core-demo.html","style.css","clean-theme.css","tillbot-atelier.css","tillbot-monolith.css","app.js","sw.js","manifest.json","studio-manifest.json"]);
+const publicRootFiles = new Set(["index.html","studio.html","updates.html","about.html","tutorial.html","LICENSES.md","core-demo.html","style.css","clean-theme.css","tablet.css","tillbot-atelier.css","tillbot-monolith.css","tillbot-rebuild.css","tillbot-accessibility.css","christmas-theme.css","cookie-seasonal.js","app.js","sw.js","manifest.json","studio-manifest.json"]);
 app.use((req,res,next)=>{
   if(req.method!=="GET" || req.path.startsWith("/api/")) return next();
   const relative=req.path.startsWith("/") ? req.path.slice(1) : req.path;
