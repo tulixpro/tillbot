@@ -348,6 +348,31 @@ button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px sol
 
 </style>
 <link rel="stylesheet" href="./christmas-theme.css?v=9">
+
+<style id="tillbot-premium-core">
+:root{--bg:#0b1220;--surface:rgba(21,32,52,.78);--surface-2:rgba(255,255,255,.055);--border:rgba(173,197,232,.18);--text:#f4f7ff;--muted:#a5b2c7;--accent:#8db7ff;--danger:#d58b98}
+html,body{background:radial-gradient(900px 520px at 10% -12%,rgba(77,127,219,.20),transparent 64%),radial-gradient(700px 460px at 100% 10%,rgba(71,171,182,.12),transparent 62%),#0b1220}
+.shell{width:min(1200px,calc(100% - 36px));gap:15px}
+.topbar,.chatCard,.notice,.game-studio,.heroAside{border:1px solid var(--border);background:linear-gradient(145deg,rgba(28,45,71,.82),rgba(14,24,41,.78));box-shadow:0 18px 55px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.09);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3)}
+.topbar{border-radius:20px;padding:14px 17px}
+.mark{border:1px solid rgba(255,255,255,.16);background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.04));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.24)}
+.status{border-color:rgba(111,222,193,.25);background:rgba(32,153,129,.12);color:#bceee1}
+.status i{background:#5de0bc;box-shadow:0 0 14px rgba(93,224,188,.7)}
+.hero{padding:18px 12px 10px}
+.hero h2{letter-spacing:-1px}
+.notice{border-radius:14px;background:rgba(113,91,46,.13);border-color:rgba(214,179,112,.24);color:#d9d3c4}
+.chatCard{border-radius:22px}
+.chatHead,.composer{background:rgba(8,16,30,.38);border-color:var(--border)}
+.msg{background:rgba(255,255,255,.055);border-color:rgba(173,197,232,.16);border-radius:15px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.msg.user{background:linear-gradient(135deg,rgba(85,132,220,.30),rgba(71,163,177,.17));border-color:rgba(151,187,247,.28)}
+button,.answer-setting select,.composer textarea{border-radius:12px;border-color:rgba(173,197,232,.22);background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035));color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.10);backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25)}
+button:hover:not(:disabled){background:linear-gradient(145deg,rgba(255,255,255,.17),rgba(255,255,255,.06));border-color:rgba(173,197,232,.42)}
+button:active:not(:disabled){transform:translateY(1px) scale(.98)}
+button.send{background:linear-gradient(120deg,#9ab9ff,#72d6d1);color:#102036;border-color:rgba(255,255,255,.35);box-shadow:0 8px 25px rgba(87,155,216,.22)}
+.composer textarea{background:rgba(5,13,26,.42);resize:vertical}
+@media(max-width:680px){.shell{width:calc(100% - 20px);padding-top:10px}.topbar{border-radius:16px}.chatCard{border-radius:18px}#messages{padding:12px;max-height:58dvh}.msg{max-width:94%}.composer{padding:9px;gap:6px}.composer textarea{min-height:44px}}
+@media(prefers-reduced-motion:reduce){button{transition:none!important}}
+</style>
 </head>
 <body>
 <main class="shell">
