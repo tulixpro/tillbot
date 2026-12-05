@@ -66,7 +66,7 @@ async function checkAuthStatus(){
 checkAuthStatus();
 window.tillbotAuthSubmit=async()=>{
  const b=$("authSubmit"),username=$("username").value.trim().toLowerCase(),password=$("password").value;
- if(registerMode&&!/^[a-z0-9_]{3,20}$/.test(username)){ $("authMsg").textContent="Benutzername: 3–20 Zeichen (a–z, 0–9, _).";$("username").focus();return; } if(!registerMode&&(!username||username.length>254)){ $("authMsg").textContent="Bitte gib deinen Benutzernamen oder deine E-Mail-Adresse ein.";$("username").focus();return; }
+ if(registerMode&&!/^[a-z0-9_]{3,20}$/.test(username)){ $("authMsg").textContent="Benutzername: 3–20 Zeichen (a–z, 0–9, _).";$("username").focus();return; } if(!registerMode&&(!username||username.length>254)){ $("authMsg").textContent="Bitte gib deinen Benutzernamen ein.";$("username").focus();return; }
  if(registerMode){
   if(password.length<10||password.length>128){$("authMsg").textContent="Das Passwort muss 10–128 Zeichen haben.";$("password").focus();return;}
   if(password!==$("confirmPassword").value){$("authMsg").textContent="Die Passwörter stimmen nicht überein.";$("confirmPassword").focus();return;}
