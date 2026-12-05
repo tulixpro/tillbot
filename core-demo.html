@@ -537,6 +537,21 @@ body.coreFullscreenDemo .composer .send{flex:0 0 76px;width:76px;min-width:76px;
 .attachment-chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:7px 10px;border:1px solid rgba(165,197,245,.22);border-radius:11px;background:rgba(125,164,220,.10);color:#dce9ff;font-size:11px}
 .attachment-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .attachment-chip button{min-width:26px;min-height:24px;padding:2px 6px;border-radius:8px;font-size:14px}
+.coreOfflineBanner{display:flex;align-items:center;gap:12px;margin:10px 12px 0;padding:12px 14px;border:1px solid rgba(248,177,91,.28);border-radius:16px;background:linear-gradient(110deg,rgba(74,49,32,.42),rgba(22,31,49,.78));color:#f5e8d8;box-shadow:0 10px 30px rgba(0,0,0,.14);animation:coreOfflineIn .35s ease-out both}
+.coreOfflineBanner[hidden]{display:none!important}
+.coreOfflineBanner>span:nth-child(2){display:grid;gap:3px;min-width:0}
+.coreOfflineBanner strong{font-size:12px;letter-spacing:.01em}
+.coreOfflineBanner small{color:#c6b8a8;font-size:11px;line-height:1.4}
+.coreOfflineOrb{position:relative;display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border:1px solid rgba(255,185,108,.4);border-radius:50%;background:rgba(255,172,87,.09)}
+.coreOfflineOrb::before,.coreOfflineOrb::after{content:"";position:absolute;inset:4px;border:1px solid rgba(255,190,126,.45);border-radius:50%;animation:coreOfflineRipple 1.8s ease-out infinite}
+.coreOfflineOrb::after{animation-delay:.9s}
+.coreOfflineOrb i{width:7px;height:7px;border-radius:50%;background:#ffbd79;box-shadow:0 0 12px rgba(255,185,108,.8)}
+.coreOfflinePulse{margin-left:auto;flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:#ffb36b;box-shadow:0 0 0 0 rgba(255,179,107,.55);animation:coreOfflineDot 1.5s ease-out infinite}
+@keyframes coreOfflineIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes coreOfflineRipple{0%{transform:scale(.55);opacity:.85}100%{transform:scale(1.55);opacity:0}}
+@keyframes coreOfflineDot{0%{box-shadow:0 0 0 0 rgba(255,179,107,.55)}70%{box-shadow:0 0 0 8px rgba(255,179,107,0)}100%{box-shadow:0 0 0 0 rgba(255,179,107,0)}}
+@media(prefers-reduced-motion:reduce){.coreOfflineBanner,.coreOfflineOrb::before,.coreOfflineOrb::after,.coreOfflinePulse{animation:none!important}}
+
 @media(max-width:680px){
  body.coreFullscreenDemo .composer{gap:7px;padding:8px 9px calc(8px + env(safe-area-inset-bottom));border-radius:17px}
  body.coreFullscreenDemo .composer .attach-button{flex-basis:42px;width:42px;height:42px;min-height:42px}
@@ -601,7 +616,7 @@ body.coreEmbedDemo #messages{max-height:300px;min-height:180px}
 <button type="button" data-prompt="Wie geht es weiter?">Nächste Schritte</button>
 <button type="button" data-prompt="Lernst du aus meinen Nachrichten?">Lernst du mit?</button>
 </div>
-<div class="attachment-tray" id="attachment-tray" hidden aria-live="polite"></div><form class="composer" id="chat-form"><input id="chat-files" type="file" multiple hidden accept=".txt,.md,.csv,.json,.log,.xml,.yaml,.yml,.html,.css,.js,.ts,.py,.pdf,.png,.jpg,.jpeg,.webp"><button class="attach-button" id="attach-files" type="button" aria-label="Dateien hinzufügen" title="Dateien hinzufügen">＋</button><textarea id="message-input" rows="1" maxlength="2000" placeholder="Nachricht an TILLBOT CORE …" aria-label="Nachricht an TILLBOT CORE"></textarea><button class="send" id="send" type="submit" disabled>Senden ↑</button></form>
+<div class="attachment-tray" id="attachment-tray" hidden aria-live="polite"></div><div class="coreOfflineBanner" id="core-offline-banner" hidden role="status" aria-live="polite"><span class="coreOfflineOrb" aria-hidden="true"><i></i></span><span><strong>Keine Internetverbindung</strong><small>CORE wartet auf deine Verbindung und verbindet sich automatisch erneut.</small></span><span class="coreOfflinePulse" aria-hidden="true"></span></div><form class="composer" id="chat-form"><input id="chat-files" type="file" multiple hidden accept=".txt,.md,.csv,.json,.log,.xml,.yaml,.yml,.html,.css,.js,.ts,.py,.pdf,.png,.jpg,.jpeg,.webp"><button class="attach-button" id="attach-files" type="button" aria-label="Dateien hinzufügen" title="Dateien hinzufügen">＋</button><textarea id="message-input" rows="1" maxlength="2000" placeholder="Nachricht an TILLBOT CORE …" aria-label="Nachricht an TILLBOT CORE"></textarea><button class="send" id="send" type="submit" disabled>Senden ↑</button></form>
 <button type="button" id="core-feedback-open" class="coreFeedbackOpen">💬 Feedback geben</button><dialog id="core-feedback-dialog" class="coreFeedbackDialog" aria-labelledby="core-feedback-title"><form id="core-feedback-form"><h2 id="core-feedback-title">Feedback zu TILLBOT CORE</h2><p>Was funktioniert gut, was stört oder welche Funktion fehlt? Bitte keine Passwörter oder privaten Daten eintragen.</p><label for="core-feedback-category">Kategorie</label><select id="core-feedback-category"><option value="idea">Idee / Wunsch</option><option value="bug">Fehler</option><option value="design">Design</option><option value="other">Sonstiges</option></select><label for="core-feedback-message">Dein Feedback</label><textarea id="core-feedback-message" maxlength="2000" minlength="10" required placeholder="Beschreibe dein Feedback …"></textarea><div class="coreFeedbackActions"><button type="button" id="core-feedback-cancel">Abbrechen</button><button type="submit" id="core-feedback-send">Feedback senden</button></div><p id="core-feedback-status" role="status" aria-live="polite"></p></form></dialog>
 <div class="quickbar" aria-label="Weitere KI-Werkzeuge">
 <button type="button" data-prompt="Fasse den folgenden Inhalt strukturiert zusammen. Nenne Kernaussagen, wichtige Details und offene Fragen: ">📝 Zusammenfassen</button>
@@ -668,6 +683,13 @@ body.coreEmbedDemo #messages{max-height:300px;min-height:180px}
  const readTextAttachments=async()=>{const allowed=/\.(txt|md|csv|json|log|xml|ya?ml|html|css|js|ts|py)$/i;const usable=selectedFiles.filter(file=>allowed.test(file.name)&&file.size<=150000);const skipped=selectedFiles.filter(file=>!usable.includes(file));let blocks=[],remaining=14000,truncated=false;for(const file of usable){if(remaining<=0){truncated=true;break}const header='\\n\\n--- Datei: '+file.name+' ---\\n';const content=await file.text();const chunk=content.slice(0,remaining);remaining-=chunk.length;if(chunk.length<content.length)truncated=true;blocks.push(header+chunk)}if(skipped.length)blocks.push('\\n\\nHinweis: Diese Dateien wurden nicht eingelesen (Format nicht unterstützt oder Datei über 150 KB): '+skipped.map(file=>file.name).join(', ')+'.');if(truncated)blocks.push('\\n\\nHinweis: Der Dateiinhalt wurde auf insgesamt 14.000 Zeichen begrenzt.');return blocks.join('')};
  if(!form||!input||!send||!messages||!stopButton)return;
  let sent=0,busy=false,history=[],activeController=null;
+ const offlineBanner=$('core-offline-banner');
+ const showOfflineNotice=()=>{if(offlineBanner)offlineBanner.hidden=false;status.textContent='Keine Internetverbindung · CORE wartet auf Netzwerk';};
+ const hideOfflineNotice=()=>{if(offlineBanner)offlineBanner.hidden=true;if(!busy)status.textContent='CORE ist bereit · Gesprächskontext aktiv';send.disabled=busy||(!input.value.trim()&&!selectedFiles.length)};
+ if(!navigator.onLine)showOfflineNotice();
+ window.addEventListener('offline',()=>{showOfflineNotice();send.disabled=true});
+ window.addEventListener('online',()=>{hideOfflineNotice()});
+
  const CHAT_STORAGE_KEY='tillbot-core-saved-chats-v1',CHAT_ACTIVE_KEY='tillbot-core-active-chat-v1';let activeChatId='',restoringChat=false,chatSaveTimer=null;
  const chatHistoryButton=$('open-chat-history'),chatHistoryPanel=$('chat-history-panel'),savedChatList=$('saved-chat-list');
  input.maxLength=2000;
@@ -891,8 +913,10 @@ body.coreEmbedDemo #messages{max-height:300px;min-height:180px}
    history.push({role:'user',content:value},{role:'assistant',content:answer});history=history.slice(-8);
    scheduleChatSave();
    status.textContent='CORE ist bereit · Gesprächskontext aktiv';
+   if(navigator.onLine&&offlineBanner)offlineBanner.hidden=true;
   }catch(error){
    const cancelled=error.name==='AbortError';
+   if(error instanceof TypeError)showOfflineNotice();
    waiting.querySelector('.message-text').textContent=cancelled?'Anfrage wurde gestoppt.':(error.message||'Verbindung zu CORE fehlgeschlagen.');
    scheduleChatSave();
    status.textContent=cancelled?'Anfrage gestoppt':'Modellserver momentan nicht erreichbar';
