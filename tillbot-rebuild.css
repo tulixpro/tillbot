@@ -1134,3 +1134,17 @@ html,body{
 @keyframes tbStartStatus{50%{opacity:.52}}
 @media(max-width:480px){.tb-start-orb{width:84px;height:84px;border-radius:27px}.tb-start-orb img{width:46px;height:46px}.tb-start-kicker{font-size:8px;letter-spacing:.18em}.tb-start-foot{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.tb-startscreen:before,.tb-start-orb,.tb-start-orb:after,.tb-start-status{animation:none!important}}
+
+
+/* Main chat composer refresh: one attachment plus, message field, send. */
+.composer{gap:10px;align-items:center;padding:9px 11px;border:1px solid rgba(202,211,224,.9);border-radius:22px;background:rgba(255,255,255,.92);box-shadow:0 8px 28px rgba(24,39,75,.07);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25)}
+.composer textarea{min-height:42px;padding:10px 8px;font-size:16px;line-height:1.45}
+.composerTools{display:flex;align-items:center;gap:7px;flex-wrap:nowrap}
+.composerTools #photoBtn.composerPlus{display:grid;place-items:center;flex:0 0 42px;width:42px;min-width:42px;height:42px;padding:0;border:1px solid #e1e7f0;border-radius:15px;background:#f7f9fc;color:#27364c;font-size:27px;font-weight:400;line-height:1;transition:background .18s ease,transform .18s ease,border-color .18s ease}
+.composerTools #photoBtn.composerPlus:hover{background:#edf3ff;border-color:#c8d7f2;transform:translateY(-1px)}
+.composerTools #clearPrompt,.composerTools #cameraBtn,.composerTools #voiceBtn,.composerTools #speakLastBtn{display:none!important}
+.composerTools #send{display:grid;place-items:center;flex:0 0 42px;width:42px;min-width:42px;height:42px;padding:0;border:0;border-radius:15px;background:linear-gradient(145deg,#26364f,#111c2d);color:#fff;font-size:23px;box-shadow:0 5px 13px rgba(20,35,57,.2)}
+.composerTools #send:disabled{opacity:.42;box-shadow:none}
+.composerArea>small{margin-top:7px;font-size:10px}
+@media(max-width:600px){.composerArea{padding:8px 10px max(10px,env(safe-area-inset-bottom))}.composer{gap:7px;padding:7px 8px;border-radius:19px}.composerTools{gap:6px}.composerTools #photoBtn.composerPlus,.composerTools #send{flex-basis:40px;width:40px;min-width:40px;height:40px;border-radius:14px}.composer textarea{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.composerTools #photoBtn.composerPlus{transition:none}}
