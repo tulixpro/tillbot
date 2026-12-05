@@ -526,8 +526,8 @@ body.coreFullscreenDemo .game-studio:not([hidden]){animation:coreGlassPop .22s e
  'use strict';
  const API='https://tillbot.onrender.com';
  const params=new URLSearchParams(location.search);
- if(!params.has('embed'))document.body.classList.add('coreFullscreenDemo');
- if(params.has('embed'))document.querySelector('.currentAi')?.remove();
+ if(params.get('embed')!=='1')document.body.classList.add('coreFullscreenDemo');
+ if(params.get('embed')==='1'){document.body.classList.add('coreEmbedDemo');document.querySelector('.currentAi')?.remove();}
  const $=id=>document.getElementById(id);
  // Low-effects mode: remember the user's choice and enable it automatically on modest hardware.
  const performanceKey='tillbot-performance-mode',performanceButton=$('core-performance-mode');
@@ -878,3 +878,13 @@ body.coreFullscreenDemo .game-studio:not([hidden]){animation:coreGlassPop .22s e
 </script>
 </body>
 </html>
+<style>
+/* Standalone public preview: contained, scrollable and never clipped by a short iframe. */
+body.coreEmbedDemo{min-height:620px;overflow-y:auto}
+body.coreEmbedDemo .shell{width:min(980px,100%);min-height:620px;padding:8px 10px;gap:8px}
+body.coreEmbedDemo .hero{padding:10px 12px}
+body.coreEmbedDemo .hero h2{font-size:clamp(20px,4vw,28px)}
+body.coreEmbedDemo .chatCard{min-height:470px;flex:0 0 auto}
+body.coreEmbedDemo #messages{max-height:300px;min-height:180px}
+@media(max-width:680px){body.coreEmbedDemo .shell{width:100%;padding:0 0 10px}body.coreEmbedDemo .hero{padding:8px 12px}body.coreEmbedDemo .chatCard{min-height:490px}body.coreEmbedDemo .chatHead{gap:6px}body.coreEmbedDemo .toolbar{max-width:100%;overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start}body.coreEmbedDemo .toolbar button{flex:0 0 auto}body.coreEmbedDemo #messages{max-height:300px;min-height:170px}body.coreEmbedDemo .composer{position:sticky;bottom:0;background:rgba(13,20,33,.94);backdrop-filter:blur(20px);z-index:5}}
+</style>
