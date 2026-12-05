@@ -737,7 +737,7 @@ details[open]>.notice,details[open]>.game-studio,details[open]>.tutorialGrid{
  #app main>header{padding-left:max(10px,env(safe-area-inset-left))!important}
  .tb-safety-notice{display:none!important}
  .securityBadge,.versionBadge{display:none!important}
- .tb-cookie-banner{position:fixed!important;left:10px!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;z-index:1500!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;max-height:30dvh!important;overflow:auto!important;padding:11px 12px!important;border-radius:17px!important;background:rgba(248,251,255,.92)!important;-webkit-backdrop-filter:blur(28px) saturate(1.7)!important;backdrop-filter:blur(28px) saturate(1.7)!important;box-shadow:0 18px 48px rgba(24,43,76,.18),inset 0 1px 0 #fff!important}
+ .tb-cookie-banner:not([hidden]){position:fixed!important;left:10px!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;z-index:1500!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;max-height:30dvh!important;overflow:auto!important;padding:11px 12px!important;border-radius:17px!important;background:rgba(248,251,255,.92)!important;-webkit-backdrop-filter:blur(28px) saturate(1.7)!important;backdrop-filter:blur(28px) saturate(1.7)!important;box-shadow:0 18px 48px rgba(24,43,76,.18),inset 0 1px 0 #fff!important}
  .tb-cookie-copy{min-width:0!important}
  .tb-cookie-copy .tb-cookie-kicker{font-size:9px!important}
  .tb-cookie-copy h2{margin:2px 0 3px!important;font-size:13px!important}
@@ -745,12 +745,12 @@ details[open]>.notice,details[open]>.game-studio,details[open]>.tutorialGrid{
  .tb-cookie-copy>a{font-size:10px!important}
  .tb-cookie-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
  .tb-cookie-actions button{min-width:0!important;min-height:36px!important;padding:6px 4px!important;font-size:10px!important;white-space:normal!important}
- .tb-cookie-options{display:grid!important;grid-template-columns:1fr!important;gap:6px!important}
+ .tb-cookie-options:not([hidden]){display:grid!important;grid-template-columns:1fr!important;gap:6px!important}
  .tb-cookie-reopen{position:fixed!important;left:auto!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;z-index:1499!important;max-width:calc(100vw - 20px)!important;min-height:38px!important}
  .tb-startscreen{padding:24px!important}
 }
 @media(max-width:480px){
- .tb-cookie-banner{left:8px!important;right:8px!important;max-height:26dvh!important;padding:9px 10px!important}
+ .tb-cookie-banner:not([hidden]){left:8px!important;right:8px!important;max-height:26dvh!important;padding:9px 10px!important}
  .tb-cookie-copy p{-webkit-line-clamp:1!important}
  .tb-cookie-actions button{font-size:9px!important;min-height:34px!important}
  #sidebar{width:min(300px,86vw)!important;max-width:86vw!important}
