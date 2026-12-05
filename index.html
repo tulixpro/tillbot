@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="./icons/tillbot.svg?v=11">
 <link rel="manifest" href="manifest.json?v=6">
 <title>TILLBOT – Deine KI. Deine Kontrolle.</title>
-<link rel="stylesheet" href="tillbot-rebuild.css?v=11"><link rel="stylesheet" href="tillbot-accessibility.css?v=1">
+<link rel="stylesheet" href="tillbot-rebuild.css?v=12"><link rel="stylesheet" href="tillbot-accessibility.css?v=1">
 </head>
 <body><div class="tb-startscreen" id="tbStartscreen" aria-hidden="true"><div class="tb-start-orb"><img src="./icons/tillbot.svg" alt=""></div><span class="tb-start-kicker">DEIN KI-ASSISTENT</span><h1>TILLBOT</h1><p>Ideen werden möglich.</p><div class="tb-start-loader"><span></span></div></div><div id="systemNotice" class="systemNotice hidden" role="status" aria-live="polite"><span class="noticeIcon" aria-hidden="true">✦</span><span id="systemNoticeText"></span><button id="dismissNotice" type="button" aria-label="Hinweis schließen" title="Hinweis schließen">×</button></div><div id="maintenanceScreen" class="maintenanceScreen hidden" role="status"><div class="maintenanceCard"><div class="maintenanceMark">✦</div><span class="eyebrow">TILLBOT 3.0 · SYSTEMUPDATE</span><h1>Wir sind gleich zurück.</h1><p id="maintenanceText">TILLBOT wird gerade gewartet. Bitte später erneut versuchen.</p><div class="maintenanceProgress"><span></span></div><small>Deine Chats bleiben gespeichert.</small></div></div><div id="auth" class="auth authV3">
   <div class="authBackdrop" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -201,9 +201,56 @@
 <button id="tbCookieReopen" class="tb-cookie-reopen" type="button" hidden aria-label="Cookie-Einstellungen öffnen">Cookie-Einstellungen</button>
 <section class="tb-safety-notice" aria-label="KI- und Sicherheitshinweis"><strong>Hinweis zu KI &amp; Sicherheit</strong><span>KI-Antworten können Fehler enthalten. Schütze deine Zugangsdaten und teile keine vertraulichen Informationen. Sicherheitsmaßnahmen verringern Risiken, garantieren aber keinen Schutz vor jedem Angriff.</span><a href="./tutorial.html">Mehr erfahren</a></section>
 <script>
-(()=>{const splash=document.getElementById('tbStartscreen');if(!splash)return;const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;let seen=false;try{seen=sessionStorage.getItem('tb-start-seen')==='1';sessionStorage.setItem('tb-start-seen','1')}catch{}if(reduce||seen){splash.remove();return}window.setTimeout(()=>{splash.classList.add('is-leaving');window.setTimeout(()=>splash.remove(),380)},1050)})();
+(()=> {
+  const splash = document.getElementById('tbStartscreen');
+  if (!splash) return;
+  let removed = false;
+  const removeSplash = () => {
+    if (removed) return;
+    removed = true;
+    splash.classList.add('is-leaving');
+    window.setTimeout(() => splash.remove(), 420);
+  };
+  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  let seen = false;
+  try {
+    seen = sessionStorage.getItem('tb-start-seen') === '1';
+    sessionStorage.setItem('tb-start-seen', '1');
+  } catch {}
+  if (reduceMotion || seen) {
+    splash.remove();
+    return;
+  }
+  // A hard upper bound prevents the intro from ever trapping the user on a loading screen.
+  const failsafe = window.setTimeout(removeSplash, 2200);
+  window.setTimeout(() => {
+    if (removed) return;
+    splash.classList.add('is-leaving');
+    window.setTimeout(() => {
+      if (!removed) {
+        removed = true;
+        splash.remove();
+      }
+      window.clearTimeout(failsafe);
+    }, 420);
+  }, 900);
+})();
 </script>
 <script>
-(()=>{const el=document.getElementById('liquidIntensity');if(!el)return;const apply=v=>{const value=['soft','balanced','strong'].includes(v)?v:'balanced';document.documentElement.dataset.liquid=value;el.value=value;try{localStorage.setItem('tb-liquid-intensity',value)}catch{}};let saved='balanced';try{saved=localStorage.getItem('tb-liquid-intensity')||'balanced'}catch{}apply(saved);el.addEventListener('change',()=>apply(el.value));})();
+(()=> {
+  const root = document.documentElement;
+  const el = document.getElementById('liquidIntensity');
+  const valid = value => ['soft', 'balanced', 'strong'].includes(value) ? value : 'balanced';
+  let saved = 'balanced';
+  try { saved = valid(localStorage.getItem('tb-liquid-intensity')); } catch {}
+  root.dataset.liquid = saved;
+  if (!el) return;
+  el.value = saved;
+  el.addEventListener('change', () => {
+    const value = valid(el.value);
+    root.dataset.liquid = value;
+    try { localStorage.setItem('tb-liquid-intensity', value); } catch {}
+  });
+})();
 </script>
-</script></body></html>
+</body></html>
