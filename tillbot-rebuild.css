@@ -449,6 +449,28 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  button:active:not(:disabled){transform:none}
 }
 
+/* Premium system pass — shared visual language, calmer hierarchy and sharper controls. */
+:root{--tb-ink:#172033;--tb-muted:#687386;--tb-blue:#2867d8;--tb-line:rgba(215,225,239,.9);--tb-surface:rgba(255,255,255,.82)}
+body{background:radial-gradient(900px 500px at 5% -12%,rgba(68,125,225,.09),transparent 65%),radial-gradient(700px 420px at 100% 10%,rgba(83,177,204,.07),transparent 64%),#f8faff}
+#systemNotice{border:1px solid #e6ebf3;border-radius:0 0 14px 14px;background:rgba(250,252,255,.9);color:#586477}
+#sidebar{background:rgba(250,252,255,.9);border-right:1px solid #e6ebf3}
+#sidebar .brand{padding-bottom:16px}
+#sidebar .sideSectionLabel,#sidebar .drawerSectionLabel{font-size:9px;letter-spacing:.13em;color:#8a95a6}
+#sidebar .newChat,.primary,.authSubmit,.composerTools #send{border-radius:12px;background:linear-gradient(135deg,#3679e7,#245fc9);box-shadow:0 7px 18px rgba(37,99,211,.18),inset 0 1px 0 rgba(255,255,255,.3)}
+#sidebar .newChat:hover,.primary:hover,.authSubmit:hover,.composerTools #send:hover{background:linear-gradient(135deg,#4388f2,#2058bf);box-shadow:0 10px 24px rgba(37,99,211,.23)}
+#app main>header{background:rgba(255,255,255,.82);backdrop-filter:blur(20px) saturate(1.35);-webkit-backdrop-filter:blur(20px) saturate(1.35)}
+#app .welcome h1{letter-spacing:-1.55px;font-weight:680}
+#app .welcome .muted{line-height:1.75}
+#app .bubble.bot{border-radius:16px;background:rgba(255,255,255,.9);border-color:#e7ecf4;box-shadow:0 8px 26px rgba(26,45,77,.035)}
+#app .bubble.user{border-radius:17px 17px 5px 17px;background:linear-gradient(135deg,#eff5ff,#e7f0ff);border-color:#dbe7fa}
+.composer{border-radius:18px;border-color:#dce5f1;background:rgba(255,255,255,.93);box-shadow:0 12px 34px rgba(24,46,83,.075),inset 0 1px 0 #fff}
+.composer:focus-within{border-color:#9bb9eb;box-shadow:0 0 0 4px rgba(43,105,213,.075),0 14px 36px rgba(24,46,83,.09)}
+#settingsDialog,#adminDialog{border-radius:20px}
+.tb-cookie-banner{border-radius:17px}
+#sidebar button,.suggestions button,.composerTools button,.messageActions button,.modelPickerBtn,.performanceModeBtn,.moreMenuBtn{border-radius:11px}
+@media(max-width:820px){#app .chat{padding-left:12px;padding-right:12px}.composerArea{padding-bottom:max(10px,env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
 /* Phone workspace repair: compact header, flexible chat and one-row composer controls. */
 @media(max-width:820px){
  #app.layout{height:100dvh!important;min-height:0!important;overflow:hidden}
@@ -797,3 +819,6 @@ html[data-liquid="strong"] .composer,
 html[data-liquid="strong"] .tb-cookie-banner{border-color:rgba(255,255,255,.98)}
 /* Login is the only public entry point; no unauthenticated CORE demo surface. */
 .publicDemo,.publicDemoEmbed{display:none!important}
+
+.auditWarning{border-color:#e8c98e!important;background:#fff8e9!important;color:#76531e!important}
+.auditWarning small{color:#76531e!important}
