@@ -742,7 +742,7 @@ app.post("/api/core/chat", auth, coreAccountLimit, rateLimit({ windowMs: 60_000,
   if (!(await featureEnabled("core"))) return res.status(503).json({ error: "TILLBOT CORE wurde vom Studio-Administrator ausgeschaltet." });
   if (req.user.role !== "admin") { const quota = await checkDailyQuota(req.user.id); if (quota.blocked) return res.status(429).json({ error: "Dein tägliches KI-Limit ist erreicht.", quota: { blocked: true, until: quota.until, remaining: 0 } }); req.coreQuota = quota; }
   const message = String(req.body?.message || "").trim();
-  if (!message || message.length > 2000) return res.status(400).json({ error: "Bitte gib eine Nachricht mit maximal 2.000 Zeichen ein." });
+  if (!message || message.length > 20000) return res.status(400).json({ error: "Bitte gib eine Nachricht mit maximal 20.000 Zeichen ein." });
   if (!process.env.GROQ_API_KEY) return res.status(503).json({ error: "CORE ist momentan nicht verfügbar. Der Modellserver ist nicht konfiguriert." });
   // Accept only short, plain-text conversational context. Never trust client-supplied system messages.
   const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8).flatMap(item => {
