@@ -55,7 +55,32 @@ h1{background:none;color:#172233;letter-spacing:-2.7px;font-size:clamp(34px,5vw,
 </style>
 
 
-<link rel="stylesheet" href="./tablet.css?v=1"><style id="studio-clean-blue">:root{color-scheme:light;--bg:#f5f7fb;--panel:#fff;--line:#e1e6ee;--text:#111827;--muted:#667085;--accent:#2563eb;--accent2:#1d4ed8}html,body{background:#f5f7fb!important;color:#111827!important}body:before{display:none!important}.top,.nav{background:#fff!important;color:#111827!important;border-color:#e5e7eb!important}.nav a{color:#344054!important;background:#fff!important}.nav a:hover{background:#eff6ff!important;color:#1d4ed8!important}h1{background:none!important;color:#111827!important}.heroAside,.card,.stat,.statusItem,.manageItem,.notice{background:#fff!important;color:#111827!important;border:1px solid #e5e7eb!important;box-shadow:none!important}.heroAside span,.hero p,.sub,.sectionHead p,.muted{color:#667085!important}.card h3,.stat strong,.statusItem strong,.manageItem strong{color:#111827!important}.btn{background:#fff!important;color:#1f2937!important;border:1px solid #d1d5db!important;box-shadow:none!important}.btn.primary{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}.btn.primary:hover{background:#1d4ed8!important}.field input,.field select,.field textarea,.manageItem select,.manageItem textarea{background:#fff!important;color:#111827!important;border:1px solid #cbd5e1!important}.kicker,.step b{color:#2563eb!important}.footer{border-color:#e5e7eb!important;color:#667085!important}.snow,.snowfall,.christmas,.winter-decor{display:none!important}</style></head>
+<link rel="stylesheet" href="./tablet.css?v=1"><style id="studio-clean-blue">:root{color-scheme:light;--bg:#f5f7fb;--panel:#fff;--line:#e1e6ee;--text:#111827;--muted:#667085;--accent:#2563eb;--accent2:#1d4ed8}html,body{background:#f5f7fb!important;color:#111827!important}body:before{display:none!important}.top,.nav{background:#fff!important;color:#111827!important;border-color:#e5e7eb!important}.nav a{color:#344054!important;background:#fff!important}.nav a:hover{background:#eff6ff!important;color:#1d4ed8!important}h1{background:none!important;color:#111827!important}.heroAside,.card,.stat,.statusItem,.manageItem,.notice{background:#fff!important;color:#111827!important;border:1px solid #e5e7eb!important;box-shadow:none!important}.heroAside span,.hero p,.sub,.sectionHead p,.muted{color:#667085!important}.card h3,.stat strong,.statusItem strong,.manageItem strong{color:#111827!important}.btn{background:#fff!important;color:#1f2937!important;border:1px solid #d1d5db!important;box-shadow:none!important}.btn.primary{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}.btn.primary:hover{background:#1d4ed8!important}.field input,.field select,.field textarea,.manageItem select,.manageItem textarea{background:#fff!important;color:#111827!important;border:1px solid #cbd5e1!important}.kicker,.step b{color:#2563eb!important}.footer{border-color:#e5e7eb!important;color:#667085!important}.snow,.snowfall,.christmas,.winter-decor{display:none!important}</style>
+<style id="tillbot-premium-studio">
+:root{color-scheme:light;--bg:#f6f8fb;--panel:#fff;--panel2:#f8faff;--line:#e5eaf2;--text:#172033;--muted:#6d788a;--accent:#2867d8;--accent2:#5b8ee8;--good:#16845b;--warn:#a86a17;--bad:#c33d50;--radius:17px}
+body{background:radial-gradient(850px 460px at 5% -10%,rgba(55,117,220,.08),transparent 66%),#f6f8fb;color:var(--text)}
+.top{background:rgba(255,255,255,.88);border-bottom:1px solid var(--line);box-shadow:0 4px 20px rgba(20,40,75,.035);backdrop-filter:blur(22px) saturate(1.35);-webkit-backdrop-filter:blur(22px) saturate(1.35)}
+.brand img{background:#edf3ff}
+.brand small,.muted,.sub,.sectionHead p,.stat small,.statusItem small,.field label{color:var(--muted)}
+.btn{background:#fff;color:#344054;border-color:#e0e6ef;border-radius:11px;box-shadow:0 2px 8px rgba(20,40,75,.035);transition:transform .18s,box-shadow .18s,border-color .18s}
+.btn:hover{transform:translateY(-1px);filter:none;border-color:#b9ccec;box-shadow:0 7px 18px rgba(30,75,140,.08)}
+.btn.primary{background:linear-gradient(135deg,#3479e5,#245fc9);color:#fff;border-color:transparent;box-shadow:0 7px 18px rgba(37,99,211,.18)}
+.wrap{padding-top:32px}
+.hero{padding:18px 0 25px}
+.kicker{color:#2867d8}
+h1{background:linear-gradient(100deg,#18243a,#315f9d 72%,#377da9);background-clip:text;color:transparent}
+.heroAside,.notice,.card,.stat,.statusItem,.check,.auditItem,.step{background:rgba(255,255,255,.88);border:1px solid var(--line);box-shadow:0 8px 26px rgba(23,42,76,.035)}
+.nav a{background:#fff;color:#526176;border-color:#e2e8f1}
+.nav a:hover{color:#245fc9;border-color:#b7ccef;background:#f4f8ff}
+.card{border-radius:18px}
+.field input,.field select{background:#fff;color:#172033;border-color:#dce4ef;border-radius:10px}
+.field input:focus,.field select:focus{outline:3px solid rgba(40,103,216,.14);border-color:#8fb1e9}
+.check input{accent-color:#2867d8}
+.status{color:#2867d8}
+@media(max-width:720px){.hero{grid-template-columns:1fr}.statGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.card,.card.third{grid-column:1/-1}.top{align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
 <body>
 <header class="top"><div class="brand"><img src="./icons/tillbot.svg" alt=""><div>TILLBOT STUDIO <span style="color:var(--accent)">PRO</span><small>ADMIN CONTROL CENTER</small></div></div><div class="topActions"><button class="btn" id="notificationBell" class="btn hidden" type="button">🔔 <span id="notificationCount">0</span></button><button class="btn primary" id="install">↓ Installieren</button><a class="btn quiet" href="./updates.html">Öffentliche Updates ↗</a><a class="btn quiet" href="./">Chat ↗</a><div class="profileChip hidden" id="adminProfile"><span class="avatar" id="profileAvatar">A</span><span><b id="profileName">Admin</b><small id="profileRole">Administrator</small></span></div></div></header>
 <main class="wrap">
