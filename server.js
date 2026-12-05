@@ -184,10 +184,13 @@ app.post("/api/auth/reset-password",rateLimit({windowMs:15*60_000,limit:4,standa
  const username=normalizeUsername(req.body.username),recoveryCode=String(req.body.recoveryCode||""),password=String(req.body.password||"");
  if(!/^[a-z0-9_]{3,20}$/.test(username)||!/^[a-f0-9]{48}$/.test(recoveryCode))return res.status(400).json({error:"Benutzername oder Wiederherstellungscode ist ungültig."});
  if(password.length<10||password.length>128)return res.status(400).json({error:"Passwort muss 10–128 Zeichen haben."});
- const {rows}=await pool.query("SELECT id,recovery_code_hash FROM users WHERE username=$1 LIMIT 1",[username]);const user=rows[0],candidate=recoveryHash(recoveryCode);
- if(!user?.recovery_code_hash||!crypto.timingSafeEqual(Buffer.from(candidate,"hex"),Buffer.from(user.recovery_code_hash,"hex")))return res.status(400).json({error:"Benutzername oder Wiederherstellungscode ist nicht korrekt."});
+ const candidateHash=recoveryHash(recoveryCode);
+ const {rows}=await pool.query("SELECT id FROM users WHERE username=$1 AND recovery_code_hash=$2 LIMIT 1",[username,candidateHash]);
+ if(!rows[0])return res.status(400).json({error:"Benutzername oder Wiederherstellungscode ist nicht korrekt."});
  const nextRecoveryCode=makeRecoveryCode(),passwordHash=await bcrypt.hash(password,12);
- await pool.query("UPDATE users SET password_hash=$1,recovery_code_hash=$2,token_version=token_version+1 WHERE id=$3",[passwordHash,recoveryHash(nextRecoveryCode),user.id]);
+ // The hash predicate makes code consumption atomic: concurrent reset requests cannot both succeed.
+ const consumed=await pool.query("UPDATE users SET password_hash=$1,recovery_code_hash=$2,token_version=token_version+1 WHERE id=$3 AND recovery_code_hash=$4 RETURNING id",[passwordHash,recoveryHash(nextRecoveryCode),rows[0].id,candidateHash]);
+ if(!consumed.rowCount)return res.status(400).json({error:"Der Wiederherstellungscode wurde bereits verwendet. Bitte nutze deinen aktuellen Code."});
  res.set("Cache-Control","no-store").json({ok:true,message:"Passwort geändert. Dein alter Wiederherstellungscode ist ungültig.",recoveryCode:nextRecoveryCode});
 });
 app.post("/api/auth/recovery-code",auth,rateLimit({windowMs:60*60_000,limit:3,standardHeaders:true,legacyHeaders:false}),async(req,res)=>{
