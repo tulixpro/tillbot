@@ -136,33 +136,6 @@ app.use((req,res,next)=>{
 app.get("/", (_req, res) => res.sendFile(path.join(__dirname,"index.html")));
 app.get("/api/status", (_req, res) => res.json({ online: true, name: "TILLBOT 2.0" }));
 
-function emailTransportConfig() {
-  const host=String(process.env.SMTP_HOST||"").trim();
-  const port=Number(process.env.SMTP_PORT||587);
-  const from=String(process.env.SMTP_FROM||"").trim();
-  const user=String(process.env.SMTP_USER||"").trim();
-  const pass=String(process.env.SMTP_PASS||"");
-  const secure=String(process.env.SMTP_SECURE||"").toLowerCase()==="true"||port===465;
-  const missing=[];if(!host)missing.push("SMTP_HOST");if(!Number.isInteger(port)||port<=0||port>=65536)missing.push("SMTP_PORT");if(!from)missing.push("SMTP_FROM");if(!user)missing.push("SMTP_USER");if(!pass)missing.push("SMTP_PASS");return {host,port,from,user,pass,secure,missing,configured:missing.length===0};
-}
-
-function validEmail(value){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value||""))&&String(value).length<=254}
-function hashActionToken(token){return crypto.createHash("sha256").update(token).digest("hex")}
-async function sendAccountEmail(to,subject,text){
- const c=emailTransportConfig();
- if(!c.configured)throw new Error("SMTP_NOT_CONFIGURED");
- const nodemailer=require("nodemailer");
- const transporter=nodemailer.createTransport({host:c.host,port:c.port,secure:c.secure,auth:{user:c.user,pass:c.pass},connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000});
- await transporter.sendMail({from:c.from,to,subject,text});
-}
-async function createEmailAction(userId,purpose){
- await pool.query("DELETE FROM email_action_tokens WHERE expires_at<NOW()");
- const raw=crypto.randomBytes(32).toString("hex"),tokenHash=hashActionToken(raw);
- await pool.query("DELETE FROM email_action_tokens WHERE user_id=$1 AND purpose=$2",[userId,purpose]);
- await pool.query("INSERT INTO email_action_tokens(user_id,token_hash,purpose,expires_at) VALUES($1,$2,$3,NOW()+$4::interval)",[userId,tokenHash,purpose,purpose==="verify"?"24 hours":"1 hour"]);
- return raw;
-}
-
 app.put("/api/admin/announcement", auth, admin, async (req,res)=>{
  const message=String(req.body.message||"").trim().slice(0,500);
  const title=String(req.body.title||"TILLBOT-Mitteilung").trim().slice(0,90)||"TILLBOT-Mitteilung";
@@ -197,75 +170,39 @@ app.get("/api/notifications", async (_req,res)=>{
  }catch{return res.set("Cache-Control","no-store").json({notice:"Der Systemstatus ist momentan nicht verfügbar.",level:"warning"})}
 });
 // Public, privacy-safe operational notices; never expose logs or user data.
-app.post("/api/register", async (req, res) => {
-  if (isBotTrapFilled(req) || !consumeAuthChallenge(req)) return res.status(400).json({ error: "Sicherheitsprüfung fehlgeschlagen. Bitte lade die Anmeldung neu und versuche es erneut." });
-  const username=normalizeUsername(req.body.username),password=String(req.body.password||""),email=String(req.body.email||"").trim().toLowerCase();
-  if(!/^[a-z0-9_]{3,20}$/.test(username))return res.status(400).json({error:"Username: 3–20 Zeichen (a-z, 0-9, _)"});
-  if(password.length<10||password.length>128)return res.status(400).json({error:"Passwort muss 10–128 Zeichen haben"});
-  if(!validEmail(email))return res.status(400).json({error:"Bitte gib eine gültige E-Mail-Adresse ein."});
-  try{
-    if(!emailTransportConfig().configured)return res.status(503).json({error:"E-Mail-Versand ist noch nicht eingerichtet. Bitte später erneut versuchen."});
-    const hash=await bcrypt.hash(password,12);
-    const {rows}=await pool.query("INSERT INTO users(username,email,email_verified,email_verification_required,password_hash,role) VALUES($1,$2,FALSE,TRUE,$3,'user') RETURNING id",[username,email,hash]);
-    const userId=Number(rows[0].id),token=await createEmailAction(userId,"verify");
-    const link=(process.env.FRONTEND_URL||"https://tulixpro.github.io/tillbot/")+"#verify="+encodeURIComponent(token);
-    await sendAccountEmail(email,"TILLBOT – E-Mail-Adresse bestätigen","Hallo "+username+",\n\nbitte bestätige deine E-Mail-Adresse über diesen Link (24 Stunden gültig):\n"+link+"\n\nFalls du kein Konto erstellt hast, kannst du diese Nachricht ignorieren.");
-    res.status(202).json({pendingVerification:true,message:"Konto erstellt. Bitte öffne den Bestätigungslink in deiner E-Mail, bevor du dich anmeldest."});
-  }catch(error){
-    if(error.code==="23505")return res.status(409).json({error:"Benutzername oder E-Mail-Adresse ist bereits registriert."});
-    console.error("Register error:",error.code||error.message);res.status(500).json({error:"Registrierung fehlgeschlagen. Bitte später erneut versuchen."});
-  }
+const recoveryHash=value=>crypto.createHash("sha256").update(String(value||"")).digest("hex");
+const makeRecoveryCode=()=>crypto.randomBytes(24).toString("hex");
+app.post("/api/register",async(req,res)=>{
+ if(isBotTrapFilled(req)||!consumeAuthChallenge(req))return res.status(400).json({error:"Sicherheitsprüfung fehlgeschlagen. Bitte lade die Anmeldung neu und versuche es erneut."});
+ const username=normalizeUsername(req.body.username),password=String(req.body.password||"");
+ if(!/^[a-z0-9_]{3,20}$/.test(username))return res.status(400).json({error:"Username: 3–20 Zeichen (a-z, 0-9, _)"});if(password.length<10||password.length>128)return res.status(400).json({error:"Passwort muss 10–128 Zeichen haben"});
+ const recoveryCode=makeRecoveryCode(),passwordHash=await bcrypt.hash(password,12);
+ try{const {rows}=await pool.query("INSERT INTO users(username,password_hash,recovery_code_hash,role,email_verified,email_verification_required) VALUES($1,$2,$3,'user',TRUE,FALSE) RETURNING id,username,role",[username,passwordHash,recoveryHash(recoveryCode)]);res.status(201).json({token:makeToken(rows[0]),user:rows[0],recoveryCode,message:"Konto erstellt. Bewahre deinen Wiederherstellungscode sicher auf."});}
+ catch(error){if(error.code==="23505")return res.status(409).json({error:"Dieser Benutzername ist bereits vergeben."});console.error("Register error:",error.code||error.message);res.status(500).json({error:"Registrierung fehlgeschlagen. Bitte später erneut versuchen."});}
 });
-app.get("/api/auth/verify",async(req,res)=>{
- const token=String(req.query.token||"");
- if(!/^[a-f0-9]{64}$/.test(token))return res.status(400).json({error:"Bestätigungslink ungültig oder abgelaufen."});
- const result=await pool.query("WITH consumed AS (DELETE FROM email_action_tokens WHERE token_hash=$1 AND purpose='verify' AND expires_at>NOW() RETURNING user_id) UPDATE users SET email_verified=TRUE WHERE id=(SELECT user_id FROM consumed) RETURNING id",[hashActionToken(token)]);
- if(!result.rowCount)return res.status(400).json({error:"Bestätigungslink ungültig oder abgelaufen."});
- await pool.query("DELETE FROM email_action_tokens WHERE user_id=$1 AND purpose='verify'",[result.rows[0].id]);
- res.json({ok:true,message:"E-Mail bestätigt. Du kannst dich jetzt anmelden."});
-});
-app.post("/api/auth/resend-verification",rateLimit({windowMs:60*60_000,limit:3}),async(req,res)=>{
- const email=String(req.body.email||"").trim().toLowerCase();
- if(!validEmail(email))return res.status(400).json({error:"Bitte gib eine gültige E-Mail-Adresse ein."});
- try{
-  const {rows}=await pool.query("SELECT id,username FROM users WHERE email=$1 AND email_verified=FALSE",[email]);
-  if(rows[0]){const token=await createEmailAction(rows[0].id,"verify"),link=(process.env.FRONTEND_URL||"https://tulixpro.github.io/tillbot/")+"#verify="+encodeURIComponent(token);await sendAccountEmail(email,"TILLBOT – E-Mail-Adresse bestätigen","Hallo "+rows[0].username+",\n\nbitte bestätige deine E-Mail-Adresse über diesen Link (24 Stunden gültig):\n"+link);}
-  res.json({ok:true,message:"Falls ein unbestätigtes Konto zu dieser Adresse gehört, wurde eine neue Bestätigungs-E-Mail versendet."});
- }catch(error){console.error("Verification resend failed:",error.code||error.message);res.status(503).json({error:"E-Mail-Versand momentan nicht verfügbar."})}
-});
-app.post("/api/auth/forgot-password",rateLimit({windowMs:60*60_000,limit:3}),async(req,res)=>{
- const email=String(req.body.email||"").trim().toLowerCase();
- if(!validEmail(email))return res.status(400).json({error:"Bitte gib eine gültige E-Mail-Adresse ein."});
- try{
-  const {rows}=await pool.query("SELECT id,username,email_verified FROM users WHERE email=$1",[email]);
-  if(rows[0]?.email_verified){
-   const token=await createEmailAction(rows[0].id,"reset");
-   const link=(process.env.FRONTEND_URL||"https://tulixpro.github.io/tillbot/")+"#reset="+encodeURIComponent(token);
-   await sendAccountEmail(email,"TILLBOT – Passwort zurücksetzen","Hallo "+rows[0].username+",\n\nüber diesen Link kannst du innerhalb einer Stunde ein neues Passwort festlegen:\n"+link+"\n\nFalls du das nicht angefordert hast, ignoriere diese Nachricht.");
-  }
-  res.json({ok:true,message:"Falls ein bestätigtes Konto zu dieser Adresse gehört, wurde eine E-Mail mit weiteren Schritten versendet."});
- }catch(error){console.error("Password reset request failed:",error.code||error.message);res.status(503).json({error:"E-Mail-Versand momentan nicht verfügbar. Bitte später erneut versuchen."})}
-});
-app.post("/api/auth/reset-password",rateLimit({windowMs:15*60_000,limit:5}),async(req,res)=>{
- const token=String(req.body.token||""),password=String(req.body.password||"");
- if(!/^[a-f0-9]{64}$/.test(token))return res.status(400).json({error:"Link ungültig oder abgelaufen."});
+app.post("/api/auth/reset-password",rateLimit({windowMs:15*60_000,limit:4,standardHeaders:true,legacyHeaders:false}),async(req,res)=>{
+ const username=normalizeUsername(req.body.username),recoveryCode=String(req.body.recoveryCode||""),password=String(req.body.password||"");
+ if(!/^[a-z0-9_]{3,20}$/.test(username)||!/^[a-f0-9]{48}$/.test(recoveryCode))return res.status(400).json({error:"Benutzername oder Wiederherstellungscode ist ungültig."});
  if(password.length<10||password.length>128)return res.status(400).json({error:"Passwort muss 10–128 Zeichen haben."});
- const hash=await bcrypt.hash(password,12);
- const result=await pool.query("WITH consumed AS (DELETE FROM email_action_tokens WHERE token_hash=$1 AND purpose='reset' AND expires_at>NOW() RETURNING user_id) UPDATE users SET password_hash=$2, token_version=token_version+1 WHERE id=(SELECT user_id FROM consumed) RETURNING id",[hashActionToken(token),hash]);
- if(!result.rowCount)return res.status(400).json({error:"Link ungültig oder abgelaufen."});
- await pool.query("DELETE FROM email_action_tokens WHERE user_id=$1",[result.rows[0].id]);
- res.json({ok:true,message:"Passwort geändert. Bitte melde dich neu an."});
+ const {rows}=await pool.query("SELECT id,recovery_code_hash FROM users WHERE username=$1 LIMIT 1",[username]);const user=rows[0],candidate=recoveryHash(recoveryCode);
+ if(!user?.recovery_code_hash||!crypto.timingSafeEqual(Buffer.from(candidate,"hex"),Buffer.from(user.recovery_code_hash,"hex")))return res.status(400).json({error:"Benutzername oder Wiederherstellungscode ist nicht korrekt."});
+ const nextRecoveryCode=makeRecoveryCode(),passwordHash=await bcrypt.hash(password,12);
+ await pool.query("UPDATE users SET password_hash=$1,recovery_code_hash=$2,token_version=token_version+1 WHERE id=$3",[passwordHash,recoveryHash(nextRecoveryCode),user.id]);
+ res.set("Cache-Control","no-store").json({ok:true,message:"Passwort geändert. Dein alter Wiederherstellungscode ist ungültig.",recoveryCode:nextRecoveryCode});
 });
-
+app.post("/api/auth/recovery-code",auth,rateLimit({windowMs:60*60_000,limit:3,standardHeaders:true,legacyHeaders:false}),async(req,res)=>{
+ const recoveryCode=makeRecoveryCode();
+ await pool.query("UPDATE users SET recovery_code_hash=$1 WHERE id=$2",[recoveryHash(recoveryCode),req.user.id]);
+ res.set("Cache-Control","no-store").json({ok:true,recoveryCode,message:"Neuer Wiederherstellungscode erstellt. Der vorherige Code ist jetzt ungültig."});
+});
 app.post("/api/login", async (req, res) => {
   if (isBotTrapFilled(req) || !consumeAuthChallenge(req)) return res.status(400).json({ error: "Sicherheitsprüfung fehlgeschlagen. Bitte lade die Anmeldung neu und versuche es erneut." });
   try {
-    const identity=String(req.body.username||"").trim().toLowerCase(); const { rows } = await pool.query("SELECT * FROM users WHERE username = $1 OR lower(email) = $2 LIMIT 1", [normalizeUsername(identity), identity]); const user = rows[0];
+    const identity=String(req.body.username||"").trim().toLowerCase(); const { rows } = await pool.query("SELECT * FROM users WHERE username = $1 LIMIT 1", [normalizeUsername(identity)]); const user = rows[0];
     if (!user || !(await bcrypt.compare(String(req.body.password || ""), user.password_hash))) {
       pool.query("INSERT INTO system_error_logs(level,source,message) VALUES($1,$2,$3)",["warning","auth/login","Anmeldeversuch abgelehnt: Zugangsdaten stimmen nicht überein."]).catch(()=>{});
       return res.status(401).json({ error: "Benutzername oder Passwort ist nicht korrekt. Prüfe deine Eingabe und versuche es erneut." });
     }
-    if(user.email_verification_required && !user.email_verified)return res.status(403).json({error:"Bitte bestätige zuerst deine E-Mail-Adresse. Du kannst dir den Bestätigungslink erneut senden lassen."});
     res.json({ token: makeToken(user), user: { id: user.id, username: user.username, role: user.role } });
   } catch (error) {
     console.error("Login error:", error.code || error.message);
@@ -402,6 +339,12 @@ app.delete("/api/workspaces/:id",auth,async(req,res)=>{
  res.json({ok:rowCount>0});
 });
 
+app.post("/api/feedback",rateLimit({windowMs:60*60_000,limit:4,standardHeaders:true,legacyHeaders:false}),async(req,res)=>{
+ const category=["bug","idea","design","other"].includes(req.body.category)?req.body.category:"other",message=String(req.body.message||"").trim().slice(0,2000);
+ if(message.length<10)return res.status(400).json({error:"Bitte beschreibe dein Feedback mit mindestens 10 Zeichen."});
+ await pool.query("INSERT INTO user_feedback(category,message) VALUES($1,$2)",[category,message]);res.status(201).json({ok:true,message:"Danke! Dein Feedback wurde gespeichert."});
+});
+app.get("/api/admin/feedback",auth,admin,async(_req,res)=>{const {rows}=await pool.query("SELECT id,category,message,created_at FROM user_feedback ORDER BY created_at DESC LIMIT 100");res.set("Cache-Control","no-store").json(rows)});
 app.post("/api/support/tickets",auth,rateLimit({windowMs:60000,limit:4}),async(req,res)=>{const subject=String(req.body.subject||"").trim().slice(0,120),message=String(req.body.message||"").trim().slice(0,4000);if(subject.length<4||message.length<10)return res.status(400).json({error:"Betreff (min. 4) und Nachricht (min. 10 Zeichen) erforderlich."});const {rows}=await pool.query("INSERT INTO support_tickets(user_id,subject,message) VALUES($1,$2,$3) RETURNING id,status,created_at",[req.user.id,subject,message]);res.status(201).json({ticket:rows[0]})});
 app.get("/api/support/tickets",auth,async(req,res)=>{
  if(req.user.role==="admin"){

@@ -346,6 +346,24 @@ button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px sol
  button:hover:not(:disabled),button:active:not(:disabled){transform:none!important}
 }
 
+
+.coreFeedbackOpen{align-self:flex-end;margin:0 12px 8px;background:#24233a;border-color:#514b70}
+.coreFeedbackDialog{width:min(480px,calc(100vw - 24px));max-width:480px;max-height:calc(100dvh - 28px);overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px;padding:20px}.coreFeedbackDialog::backdrop{background:#05050bbb;backdrop-filter:blur(4px)}.coreFeedbackDialog form{display:grid;gap:10px}.coreFeedbackDialog h2{margin:0;font-size:19px}.coreFeedbackDialog p{margin:0;color:var(--muted);font-size:12px}.coreFeedbackDialog label{font-size:12px;font-weight:700}.coreFeedbackDialog textarea,.coreFeedbackDialog select{width:100%;min-width:0;padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text)}.coreFeedbackDialog textarea{min-height:120px;resize:vertical}.coreFeedbackActions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+@media(max-width:680px){
+ body.coreFullscreenDemo{height:100dvh;overflow:hidden}body.coreFullscreenDemo .shell{height:100dvh;min-height:0;width:100%;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);gap:5px;overflow:hidden}
+ body.coreFullscreenDemo .topbar{flex:0 0 auto;min-height:54px;padding:6px 10px;border-radius:0 0 14px 14px;gap:8px}body.coreFullscreenDemo .brand{gap:8px;min-width:0}body.coreFullscreenDemo .brand h1{font-size:13px;letter-spacing:.2px}body.coreFullscreenDemo .brand p{font-size:9px}body.coreFullscreenDemo .mark{width:32px;height:32px;flex:0 0 32px}
+ body.coreFullscreenDemo .status{font-size:0;padding:5px 7px;gap:5px;white-space:nowrap}body.coreFullscreenDemo .status i{width:7px;height:7px}body.coreFullscreenDemo #core-performance-mode{font-size:10px;min-height:32px;padding:5px 7px}
+ body.coreFullscreenDemo .hero{display:none}body.coreFullscreenDemo .noticeDisclosure{flex:0 0 auto;margin:0 8px}body.coreFullscreenDemo .noticeDisclosure>summary{font-size:10px;padding:5px 2px}body.coreFullscreenDemo .notice{width:100%;font-size:10px}
+ body.coreFullscreenDemo .chatCard{display:flex;flex:1 1 auto;min-height:0;height:auto;overflow:hidden;border-radius:15px 15px 0 0!important}body.coreFullscreenDemo .chatHead{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px}body.coreFullscreenDemo .chatHead>div:first-child{min-width:0}body.coreFullscreenDemo .chatHead strong{font-size:12px}body.coreFullscreenDemo .chatHead span{font-size:10px}
+ body.coreFullscreenDemo .toolbar{width:100%;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;padding-bottom:2px}body.coreFullscreenDemo .toolbar button,body.coreFullscreenDemo .answer-setting select{min-height:34px;font-size:10px;flex:0 0 auto}
+ body.coreFullscreenDemo #messages{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;padding:12px 10px;overscroll-behavior:contain}body.coreFullscreenDemo .msg{max-width:94%;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+ body.coreFullscreenDemo .quickbar{flex:0 0 auto;display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:4px 9px 7px;gap:6px}body.coreFullscreenDemo .quickbar::-webkit-scrollbar{display:none}body.coreFullscreenDemo .quickbar button{flex:0 0 auto;min-height:34px;font-size:10px;padding:6px 9px}
+ body.coreFullscreenDemo .composer{flex:0 0 auto;display:flex;align-items:flex-end;gap:7px;padding:8px 9px calc(8px + env(safe-area-inset-bottom));background:#191927;border-top:1px solid var(--border)}body.coreFullscreenDemo .composer textarea{flex:1 1 auto;width:0;min-width:0;min-height:44px;max-height:112px;font-size:16px;line-height:1.35;resize:none;padding:10px;border-radius:13px}body.coreFullscreenDemo .composer .send{flex:0 0 64px;width:64px;min-width:64px;min-height:44px;font-size:11px;padding:0 5px}
+ body.coreFullscreenDemo .chatFoot{flex:0 0 auto;display:flex;justify-content:center;padding:0 8px 5px;font-size:9px}body.coreFullscreenDemo .chatFoot span:first-child{display:none}body.coreFullscreenDemo .coreFeedbackOpen{flex:0 0 auto;align-self:flex-end;margin:0 9px 4px;min-height:32px;font-size:10px}
+ body.coreFullscreenDemo .game-disclosure,body.coreFullscreenDemo .tutorial,body.coreFullscreenDemo .footer{display:none}
+}
+@media(max-width:390px){body.coreFullscreenDemo .status{display:none}body.coreFullscreenDemo .chatHead>div:first-child span{display:none}body.coreFullscreenDemo .composer .send{flex-basis:58px;width:58px;min-width:58px}}
+@media(prefers-reduced-motion:reduce){.coreFeedbackDialog *,body.coreFullscreenDemo *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 <link rel="stylesheet" href="./christmas-theme.css?v=9">
 </head>
@@ -395,6 +413,15 @@ button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px sol
 <button type="button" data-prompt="Lernst du aus meinen Nachrichten?">Lernst du mit?</button>
 </div>
 <form class="composer" id="chat-form"><textarea id="message-input" rows="1" maxlength="2000" placeholder="Nachricht an TILLBOT CORE …" aria-label="Nachricht an TILLBOT CORE"></textarea><button class="send" id="send" type="submit" disabled>Senden ↑</button></form>
+<button type="button" id="core-feedback-open" class="coreFeedbackOpen">💬 Feedback geben</button><dialog id="core-feedback-dialog" class="coreFeedbackDialog" aria-labelledby="core-feedback-title"><form id="core-feedback-form"><h2 id="core-feedback-title">Feedback zu TILLBOT CORE</h2><p>Was funktioniert gut, was stört oder welche Funktion fehlt? Bitte keine Passwörter oder privaten Daten eintragen.</p><label for="core-feedback-category">Kategorie</label><select id="core-feedback-category"><option value="idea">Idee / Wunsch</option><option value="bug">Fehler</option><option value="design">Design</option><option value="other">Sonstiges</option></select><label for="core-feedback-message">Dein Feedback</label><textarea id="core-feedback-message" maxlength="2000" minlength="10" required placeholder="Beschreibe dein Feedback …"></textarea><div class="coreFeedbackActions"><button type="button" id="core-feedback-cancel">Abbrechen</button><button type="submit" id="core-feedback-send">Feedback senden</button></div><p id="core-feedback-status" role="status" aria-live="polite"></p></form></dialog>
+<div class="quickbar" aria-label="Weitere KI-Werkzeuge">
+<button type="button" data-prompt="Fasse den folgenden Inhalt strukturiert zusammen. Nenne Kernaussagen, wichtige Details und offene Fragen: ">📝 Zusammenfassen</button>
+<button type="button" data-prompt="Hilf mir beim Debuggen. Analysiere Fehlermeldung und Code, erkläre die wahrscheinliche Ursache und gib eine schrittweise Lösung: ">🛠 Debuggen</button>
+<button type="button" data-prompt="Erstelle einen konkreten Schritt-für-Schritt-Plan mit Prioritäten, Zeitblöcken und überprüfbaren Ergebnissen für: ">📅 Plan erstellen</button>
+<button type="button" data-prompt="Erstelle ein Quiz mit 8 Fragen zu diesem Thema. Stelle die Fragen nacheinander und gib nach meiner Antwort Feedback: ">🎯 Quiz</button>
+<button type="button" data-prompt="Vergleiche diese Möglichkeiten nach Vorteilen, Nachteilen, Aufwand und Risiken. Beende mit einer neutralen Einordnung: ">⚖ Vergleichen</button>
+<button type="button" data-prompt="Entwickle drei kreative Ansätze, jeweils mit kurzer Beschreibung und einem ersten umsetzbaren Schritt: ">✨ Ideen</button>
+</div>
 <div class="chatFoot"><span>Enter senden · Shift + Enter für Zeilenumbruch · max. 2.000 Zeichen</span><span id="count">0 Nachrichten</span></div>
 </section>
 
@@ -764,7 +791,10 @@ button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px sol
  });
  gamePrompt.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter')void createGame()});
 
- const lastChatId=localStorage.getItem(CHAT_ACTIVE_KEY);if(lastChatId&&readSavedChats().some(chat=>chat.id===lastChatId))loadSavedChat(lastChatId);
+ const feedbackDialog=$('core-feedback-dialog'),feedbackForm=$('core-feedback-form'),feedbackStatus=$('core-feedback-status'),feedbackSend=$('core-feedback-send');
+ $('core-feedback-open')?.addEventListener('click',()=>feedbackDialog?.showModal());$('core-feedback-cancel')?.addEventListener('click',()=>feedbackDialog?.close());
+ feedbackForm?.addEventListener('submit',async event=>{event.preventDefault();feedbackSend.disabled=true;feedbackStatus.textContent='Feedback wird gesendet …';try{const response=await fetch(API+'/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({category:$('core-feedback-category').value,message:$('core-feedback-message').value})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Feedback konnte nicht gespeichert werden.');feedbackStatus.textContent=data.message||'Danke für dein Feedback!';feedbackForm.reset();setTimeout(()=>feedbackDialog.close(),1200);}catch(error){feedbackStatus.textContent=error.message||'Verbindung fehlgeschlagen.'}finally{feedbackSend.disabled=false}});
+  const lastChatId=localStorage.getItem(CHAT_ACTIVE_KEY);if(lastChatId&&readSavedChats().some(chat=>chat.id===lastChatId))loadSavedChat(lastChatId);
  fetch(API+'/api/core/status',{cache:'no-store',headers:{Authorization:'Bearer '+(localStorage.getItem('tb-token')||'')}}).then(response=>{if(!response.ok)throw new Error('status');return response.json()}).then(data=>{
   status.textContent=data.available?'CORE bereit · '+(data.model||'Modellserver konfiguriert'):'CORE nicht verfügbar · Modellserver nicht konfiguriert';
   const indicator=document.querySelector('.status');if(indicator){indicator.lastChild.textContent=data.available?' Verbunden':' Nicht verfügbar';indicator.style.borderColor=data.available?'#456b59':'#754b4b';}

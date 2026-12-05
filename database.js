@@ -22,6 +22,7 @@ async function initDatabase() {
       email TEXT UNIQUE,
       email_verified BOOLEAN NOT NULL DEFAULT FALSE,
       password_hash TEXT NOT NULL,
+      recovery_code_hash TEXT,
       role TEXT NOT NULL DEFAULT 'user',
       created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
@@ -32,6 +33,7 @@ async function initDatabase() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_granted_by BIGINT REFERENCES users(id) ON DELETE SET NULL;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_updated_at TIMESTAMPTZ;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verification_required BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS recovery_code_hash TEXT;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;
     CREATE TABLE IF NOT EXISTS email_action_tokens (
       id BIGSERIAL PRIMARY KEY,
@@ -51,6 +53,8 @@ async function initDatabase() {
       updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
     CREATE INDEX IF NOT EXISTS chats_user_updated ON chats(user_id, updated_at);
+    CREATE TABLE IF NOT EXISTS user_feedback (id BIGSERIAL PRIMARY KEY, category TEXT NOT NULL DEFAULT 'general', message TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP);
+    CREATE INDEX IF NOT EXISTS user_feedback_recent ON user_feedback(created_at DESC);
     CREATE TABLE IF NOT EXISTS support_tickets(id BIGSERIAL PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,subject TEXT NOT NULL,message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'open',admin_reply TEXT NOT NULL DEFAULT '',created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP);
     CREATE INDEX IF NOT EXISTS tickets_user_updated ON support_tickets(user_id,updated_at);
     CREATE TABLE IF NOT EXISTS user_message_usage (user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, usage_date DATE NOT NULL DEFAULT CURRENT_DATE, message_count INTEGER NOT NULL DEFAULT 0, blocked_until TIMESTAMPTZ);
