@@ -15,7 +15,6 @@
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
-    "nodemailer": "^10.6.1",
     "archiver": "^7.0.1"
   },
   "devDependencies": {
