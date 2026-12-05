@@ -1149,3 +1149,32 @@ html,body{
 .composerTools #send:disabled{opacity:.42}
 .composerArea>small{margin-top:6px;color:#9299a4;font-size:10px}
 @media(max-width:600px){.composerArea{padding:8px 10px max(10px,env(safe-area-inset-bottom))}.composer{gap:6px;padding:6px 7px;border-radius:15px}.composerTools{gap:6px}.composerTools #photoBtn.composerPlus,.composerTools #send{flex-basis:36px;width:36px;min-width:36px;height:36px}.composer textarea{font-size:16px}}
+
+
+/* Compact, low-cost navigation drawer: reduce layout and GPU effects. */
+#sidebar{
+ width:252px!important;max-width:80vw!important;
+ background:#f8faff!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ box-shadow:8px 0 22px rgba(15,23,42,.10)!important;
+ animation:none!important;transition:none!important;
+}
+#sidebar button,#sidebar .newChat,#sidebar #history button{
+ min-height:34px!important;padding-top:7px!important;padding-bottom:7px!important;
+ border-radius:9px!important;box-shadow:none!important;
+}
+#sidebar .brand{padding-bottom:10px!important}
+#sidebar .sideSectionLabel,#sidebar .drawerSectionLabel{margin-top:9px!important;font-size:8px!important}
+#sidebar #history{gap:3px!important}
+.moreMenuPanel{
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ box-shadow:0 8px 24px rgba(15,23,42,.12)!important;
+ animation:none!important;transition:none!important;
+}
+@media(max-width:600px){
+ #sidebar{width:min(252px,80vw)!important;max-width:80vw!important}
+ #sidebar.open{box-shadow:8px 0 22px rgba(15,23,42,.10)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #sidebar,.moreMenuPanel{animation:none!important;transition:none!important}
+}
