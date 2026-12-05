@@ -190,6 +190,11 @@ app.post("/api/auth/reset-password",rateLimit({windowMs:15*60_000,limit:4,standa
  await pool.query("UPDATE users SET password_hash=$1,recovery_code_hash=$2,token_version=token_version+1 WHERE id=$3",[passwordHash,recoveryHash(nextRecoveryCode),user.id]);
  res.set("Cache-Control","no-store").json({ok:true,message:"Passwort geändert. Dein alter Wiederherstellungscode ist ungültig.",recoveryCode:nextRecoveryCode});
 });
+app.post("/api/auth/recovery-code",auth,rateLimit({windowMs:60*60_000,limit:3,standardHeaders:true,legacyHeaders:false}),async(req,res)=>{
+ const recoveryCode=makeRecoveryCode();
+ await pool.query("UPDATE users SET recovery_code_hash=$1 WHERE id=$2",[recoveryHash(recoveryCode),req.user.id]);
+ res.set("Cache-Control","no-store").json({ok:true,recoveryCode,message:"Neuer Wiederherstellungscode erstellt. Der vorherige Code ist jetzt ungültig."});
+});
 app.post("/api/login", async (req, res) => {
   if (isBotTrapFilled(req) || !consumeAuthChallenge(req)) return res.status(400).json({ error: "Sicherheitsprüfung fehlgeschlagen. Bitte lade die Anmeldung neu und versuche es erneut." });
   try {
