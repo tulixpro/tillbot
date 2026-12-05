@@ -131,7 +131,7 @@ dialog::backdrop{background:#17191f66;backdrop-filter:blur(4px)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
 /* Cookie preferences and clear AI/security notice */
-.tb-cookie-banner{position:fixed;z-index:5000;left:18px;right:18px;bottom:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;max-width:980px;margin:0 auto;padding:18px;border:1px solid #dfe3eb;border-radius:17px;background:#fff;color:#252a32;box-shadow:0 18px 65px #14192322}
+.tb-cookie-banner{position:fixed;z-index:5000;left:18px;right:18px;bottom:calc(92px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;max-width:900px;margin:0 auto;padding:16px;border:1px solid #dfe3eb;border-radius:17px;background:#fff;color:#252a32;box-shadow:0 18px 65px #14192322}
 .tb-cookie-banner[hidden],.tb-cookie-reopen[hidden]{display:none!important}
 .tb-cookie-kicker{font-size:9px;font-weight:800;letter-spacing:.14em;color:#6d7788}
 .tb-cookie-copy h2{margin:5px 0;font-size:17px;letter-spacing:-.3px}.tb-cookie-copy p{max-width:690px;margin:0 0 7px;color:#68717e;font-size:12px;line-height:1.55}.tb-cookie-copy a,.tb-cookie-copy a:visited{color:#315fce;font-size:11px}
@@ -149,7 +149,7 @@ body.tb-winter::before{content:"";position:fixed;z-index:28;top:0;left:0;right:0
 body.tb-winter #sidebar .brandIcon,body.tb-winter .authIcon{border-color:color-mix(in srgb,#b48b4b calc(var(--tb-season-strength,1)*32%),#e5e7eb);transition:border-color 1s linear}
 body.tb-winter .authPill i{background:#32855c}
 body.tb-winter .discordPromoHome,body.tb-winter .discordPromoAuth{border-color:color-mix(in srgb,#b48b4b calc(var(--tb-season-strength,1)*25%),#e5e7eb)}
-@media(max-width:700px){.tb-cookie-banner{left:8px;right:8px;bottom:8px;grid-template-columns:1fr;padding:14px}.tb-cookie-actions{justify-content:stretch}.tb-cookie-actions button{flex:1}.tb-safety-notice{padding:7px 10px;font-size:9px}}
+@media(max-width:700px){.tb-cookie-banner{left:8px;right:8px;bottom:calc(82px + env(safe-area-inset-bottom));grid-template-columns:1fr;padding:14px}.tb-cookie-actions{justify-content:stretch}.tb-cookie-actions button{flex:1}.tb-safety-notice{padding:7px 10px;font-size:9px}}
 @media(prefers-reduced-motion:reduce){body.tb-winter::before{transition:none}}
 
 
