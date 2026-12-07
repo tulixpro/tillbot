@@ -783,7 +783,7 @@ details[open]>.notice,details[open]>.game-studio,details[open]>.tutorialGrid{
 }
 
 /* TILLBOT first-launch screen: short, branded, and skippable on repeat visits. */
-.tb-startscreen{position:fixed;inset:0;z-index:5000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(ellipse at 50% 35%,rgba(95,150,255,.18),transparent 42%),linear-gradient(145deg,#fbfdff,#edf4ff 58%,#f8fbff);color:#14233b;animation:tbStartFadeIn .35s ease-out both}
+.tb-startscreen{position:fixed;inset:0;z-index:5000;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(ellipse at 50% 35%,rgba(95,150,255,.18),transparent 42%),linear-gradient(145deg,#fbfdff,#edf4ff 58%,#f8fbff);color:#14233b;animation:tbStartFadeIn .35s ease-out both}
 .tb-start-orb{display:grid;place-items:center;width:78px;height:78px;border:1px solid rgba(255,255,255,.9);border-radius:26px;background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(226,237,255,.78));box-shadow:0 18px 48px rgba(44,100,190,.18),inset 0 1px 0 #fff;animation:tbStartFloat 2.4s ease-in-out infinite}
 .tb-start-orb img{width:42px;height:42px;object-fit:contain}
 .tb-start-kicker{margin-top:12px;color:#71809a;font-size:10px;font-weight:800;letter-spacing:.2em}
