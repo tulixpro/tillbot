@@ -1,7 +1,7 @@
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-const files = ["index.html", "core-demo.html"];
+const files = ["index.html", "core-demo.html", "updates.html"];
 let checked = 0;
 
 for (const file of files) {
