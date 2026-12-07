@@ -687,7 +687,7 @@ app.post("/api/core/game", auth, coreGameLimit, coreGameAccountLimit, async (_re
   const timeout = setTimeout(() => controller.abort(), 90_000);
   res.on("close", () => { if (!res.writableEnded) controller.abort(); });
   try {
-    const model = String(coreMode==="math"?(process.env.CORE_MATH_MODEL||"openai/gpt-oss-120b"):(process.env.CORE_MODEL||"openai/gpt-oss-20b"));
+    const requestedGameModel = String(req.body?.mode === "math" ? (process.env.CORE_MATH_MODEL || "openai/gpt-oss-120b") : (process.env.CORE_MODEL || "openai/gpt-oss-20b"));
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST", signal: controller.signal,
       headers: { Authorization: "Bearer " + process.env.GROQ_API_KEY, "Content-Type": "application/json" },
