@@ -31,3 +31,5 @@ jobs:
           node --check server.js
           node --check app.js
           node --check sw.js
+          node --check tillbot/sw.js
+          node --input-type=module --check < tillbot/app.js
