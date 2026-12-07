@@ -1,8 +1,9 @@
 import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
 const MODEL="HuggingFaceTB/SmolLM2-360M-Instruct";
-let generator=null, busy=false, conversations=JSON.parse(localStorage.getItem("tillbot-pages-chats")||"[]"), active=null;
+function readConversations(){try{const value=JSON.parse(localStorage.getItem("tillbot-pages-chats")||"[]");return Array.isArray(value)?value.filter(c=>c&&typeof c==="object"&&Array.isArray(c.messages)):[]}catch(error){console.warn("Gespeicherter Chatverlauf konnte nicht gelesen werden:",error);return []}}
+let generator=null, busy=false, conversations=readConversations(), active=null;
 const $=id=>document.getElementById(id);
-function persist(){localStorage.setItem("tillbot-pages-chats",JSON.stringify(conversations));historyUI()}
+function persist(){try{localStorage.setItem("tillbot-pages-chats",JSON.stringify(conversations))}catch(error){console.warn("Chatverlauf konnte nicht gespeichert werden:",error)}historyUI()}
 function historyUI(){let h=$("history");h.innerHTML="";conversations.forEach(c=>{let b=document.createElement("button");b.textContent=c.title;b.onclick=()=>{active=c;render()};h.append(b)})}
 function render(){let c=$("chat");c.innerHTML="";if(!active||!active.messages.length){c.innerHTML='<div class="welcome"><div class="cloud">☁</div><h1>Hallo! Ich bin TILLBOT.</h1><p>Your AI. Your World.</p><p class="muted">Lade das KI-Modell einmal und chatte anschließend lokal im Browser.</p><button id="loadModel" class="load">KI-Modell laden</button><div id="modelStatus" class="status">Noch nicht geladen</div></div>';if(generator)$("modelStatus").textContent="KI bereit ✓";$("loadModel").onclick=load;return}
 active.messages.forEach(m=>{let d=document.createElement("div");d.className="bubble "+(m.role==="user"?"user":"bot");d.textContent=m.content;c.append(d)});c.scrollTop=c.scrollHeight}
@@ -11,6 +12,6 @@ $("loadModel")?.addEventListener("click",load);
 async function send(){if(busy)return;let text=$("prompt").value.trim();if(!text)return;if(!generator){alert("Bitte zuerst „KI-Modell laden“ anklicken.");return}if(!active){active={id:Date.now(),title:text.slice(0,32),messages:[]};conversations.unshift(active)}active.messages.push({role:"user",content:text});$("prompt").value="";persist();render();busy=true;let wait=document.createElement("div");wait.className="bubble bot";wait.textContent="TILLBOT denkt …";$("chat").append(wait);
 try{let out=await generator(active.messages.map(m=>({role:m.role,content:m.content})),{max_new_tokens:180,temperature:.7,do_sample:true});let answer=out[0].generated_text.at(-1).content;active.messages.push({role:"assistant",content:answer});}catch(e){active.messages.push({role:"assistant",content:"Fehler beim Antworten: "+e.message})}finally{busy=false;persist();render()}}
 $("send").onclick=send;$("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
-$("newChat").onclick=()=>{active=null;render()};$("theme").onclick=()=>document.body.classList.toggle("dark");$("menu").onclick=()=>$("sidebar").classList.toggle("open")||document.querySelector("aside").classList.toggle("open");
+$("newChat").onclick=()=>{active=null;render()};$("theme").onclick=()=>document.body.classList.toggle("dark");$("menu").onclick=()=>{$("sidebar").classList.toggle("open")};
 $("admin").onclick=()=>$("adminDialog").showModal();$("closeAdmin").onclick=()=>$("adminDialog").close();
 historyUI();render();
