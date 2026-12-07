@@ -1,6 +1,6 @@
 import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
 const MODEL="HuggingFaceTB/SmolLM2-360M-Instruct";
-function readConversations(){try{const value=JSON.parse(localStorage.getItem("tillbot-pages-chats")||"[]");return Array.isArray(value)?value.filter(c=>c&&typeof c==="object"&&Array.isArray(c.messages)):[]}catch(error){console.warn("Gespeicherter Chatverlauf konnte nicht gelesen werden:",error);return []}}
+function readConversations(){try{const value=JSON.parse(localStorage.getItem("tillbot-pages-chats")||"[]");if(!Array.isArray(value))return [];return value.filter(c=>c&&typeof c==="object"&&!Array.isArray(c)&&Array.isArray(c.messages)).map(c=>({id:c.id??null,title:typeof c.title==="string"&&c.title.trim()?c.title.slice(0,120):"Gespeicherter Chat",messages:c.messages.filter(m=>m&&typeof m==="object"&&!Array.isArray(m)&&["user","assistant"].includes(m.role)&&typeof m.content==="string").map(m=>({role:m.role,content:m.content.slice(0,12000)}))}));}catch(error){console.warn("Gespeicherter Chatverlauf konnte nicht gelesen werden:",error);return []}}
 let generator=null, busy=false, conversations=readConversations(), active=null;
 const $=id=>document.getElementById(id);
 function persist(){try{localStorage.setItem("tillbot-pages-chats",JSON.stringify(conversations))}catch(error){console.warn("Chatverlauf konnte nicht gespeichert werden:",error)}historyUI()}
