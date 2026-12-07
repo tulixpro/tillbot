@@ -232,7 +232,7 @@ async function send(){
 $("send").onclick=send;
 let enterToSend=localStorage.getItem("tb-enter-send")!=="false";
 $("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&enterToSend){e.preventDefault();send()}};
-const promptBox=$("prompt");promptBox.addEventListener("input",()=>{promptBox.style.height="auto";promptBox.style.height=Math.min(promptBox.scrollHeight,180)+"px"});$("clearPrompt").onclick=()=>{promptBox.value="";promptBox.style.height="auto";promptBox.focus()};
+const promptBox=$("prompt");promptBox.addEventListener("input",()=>{promptBox.style.height="auto";promptBox.style.height=Math.min(promptBox.scrollHeight,180)+"px"});$("clearPrompt")?.addEventListener("click",()=>{promptBox.value="";promptBox.style.height="auto";promptBox.focus()});
 $("newChat").onclick=()=>{activeId=null;localStorage.removeItem("tb-active-chat-id");history=[];renderChatList();render();$("prompt").focus();$("sidebar").classList.remove("open")};$("logout").onclick=()=>{localStorage.removeItem("tb-token");token=null;user=null;start()};
 const sidebar=$("sidebar"),menuButton=$("menu");
 const sidebarScrim=document.createElement("button");sidebarScrim.type="button";sidebarScrim.className="sidebarScrim";sidebarScrim.setAttribute("aria-label","Menü schließen");sidebarScrim.tabIndex=-1;sidebar.after(sidebarScrim);
