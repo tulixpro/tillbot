@@ -31,10 +31,9 @@ Required environment variables (set in the hosting provider's secret/environment
 - `DATABASE_URL` – PostgreSQL connection URL.
 - `JWT_SECRET` – stable random secret, at least 32 characters. Changing it invalidates existing sessions.
 - `GROQ_API_KEY` – key for the AI API.
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_FROM`, `SMTP_USER`, `SMTP_PASS` – optional SMTP configuration for the admin test-mail tool. Keep credentials in Render environment variables, never in GitHub. Port 465 normally uses `SMTP_SECURE=true`; port 587 normally uses `false`.
 - `FRONTEND_ORIGIN` – allowed frontend origin, e.g. `https://tulixpro.github.io`.
 - `FRONTEND_URL` – full frontend base URL used to build verification/reset links, e.g. `https://tulixpro.github.io/tillbot/`.
-- SMTP must be configured for new registrations, verification emails and password recovery. New accounts can sign in only after verifying their address. Existing legacy accounts without an email remain able to sign in.
+- **E-Mail-Funktionen:** E-Mail-Verifizierung und SMTP-Versand sind im aktuellen Backend nicht implementiert. Neue Konten werden ohne E-Mail-Adresse angelegt und nicht per E-Mail bestätigt. Die Passwort-Wiederherstellung läuft über den einmalig angezeigten Wiederherstellungscode.
 - `ADMIN_USERNAME` and `ADMIN_SETUP_SECRET` – one-time admin bootstrap configuration. Use a strong setup secret and remove/rotate it after setup where operationally possible.
 
 Optional:
@@ -46,13 +45,13 @@ Optional:
 
 ## Current features
 
-- Login with server-side rate limits and a honeypot anti-bot check; new registration requires email verification. Single-use, expiring email tokens support verification and password recovery.
+- Login and registration with server-side rate limits and a honeypot anti-bot check; registration uses a username and password and displays a one-time recovery code.
 - Persistent chat history, rename/delete chats, streaming AI responses.
 - 14 prompt shortcuts (Lerncoach, Text verbessern, Zusammenfassen, Kreativmodus, Codehilfe, Quiz, Übersetzen, Planer, Einfach erklären, Brainstorm, Story, Prüfungstraining, E-Mail, Debugger). These are prompt templates, not separate AI models.
 - Image attachment for **image analysis** (not image generation).
 - Browser speech recognition for dictation where supported, and speech synthesis for reading responses.
 - Chat export, PWA install prompt, themes, workspace preferences and customizable home screen.
-- Support tickets, admin dashboard, quota/maintenance controls, configuration security audit and an admin-only SMTP connection/test-mail tool.
+- Support tickets, admin dashboard, quota/maintenance controls and a configuration security audit.
 
 ## Limits & privacy
 
