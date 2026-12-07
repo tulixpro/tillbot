@@ -32,7 +32,6 @@ Required environment variables (set in the hosting provider's secret/environment
 - `JWT_SECRET` – stable random secret, at least 32 characters. Changing it invalidates existing sessions.
 - `GROQ_API_KEY` – key for the AI API.
 - `FRONTEND_ORIGIN` – allowed frontend origin, e.g. `https://tulixpro.github.io`.
-- `FRONTEND_URL` – full frontend base URL used to build verification/reset links, e.g. `https://tulixpro.github.io/tillbot/`.
 - **E-Mail-Funktionen:** E-Mail-Verifizierung und SMTP-Versand sind im aktuellen Backend nicht implementiert. Neue Konten werden ohne E-Mail-Adresse angelegt und nicht per E-Mail bestätigt. Die Passwort-Wiederherstellung läuft über den einmalig angezeigten Wiederherstellungscode.
 - `ADMIN_USERNAME` and `ADMIN_SETUP_SECRET` – one-time admin bootstrap configuration. Use a strong setup secret and remove/rotate it after setup where operationally possible.
 
