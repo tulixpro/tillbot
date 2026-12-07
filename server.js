@@ -185,7 +185,7 @@ app.post("/api/register",async(req,res)=>{
  const username=normalizeUsername(req.body.username),password=String(req.body.password||"");
  if(!/^[a-z0-9_]{3,20}$/.test(username))return res.status(400).json({error:"Username: 3–20 Zeichen (a-z, 0-9, _)"});if(password.length<10||password.length>128)return res.status(400).json({error:"Passwort muss 10–128 Zeichen haben"});
  const recoveryCode=makeRecoveryCode(),passwordHash=await bcrypt.hash(password,12);
- try{const {rows}=await pool.query("INSERT INTO users(username,password_hash,recovery_code_hash,role,email_verified,email_verification_required) VALUES($1,$2,$3,'user',TRUE,FALSE) RETURNING id,username,role",[username,passwordHash,recoveryHash(recoveryCode)]);res.status(201).json({token:makeToken(rows[0]),user:rows[0],recoveryCode,message:"Konto erstellt. Bewahre deinen Wiederherstellungscode sicher auf."});}
+ try{const {rows}=await pool.query("INSERT INTO users(username,password_hash,recovery_code_hash,role,email_verified,email_verification_required) VALUES($1,$2,$3,'user',FALSE,FALSE) RETURNING id,username,role",[username,passwordHash,recoveryHash(recoveryCode)]);res.status(201).json({token:makeToken(rows[0]),user:rows[0],recoveryCode,message:"Konto erstellt. Bewahre deinen Wiederherstellungscode sicher auf."});}
  catch(error){if(error.code==="23505")return res.status(409).json({error:"Dieser Benutzername ist bereits vergeben."});console.error("Register error:",error.code||error.message);res.status(500).json({error:"Registrierung fehlgeschlagen. Bitte später erneut versuchen."});}
 });
 app.post("/api/auth/reset-password",rateLimit({windowMs:15*60_000,limit:4,standardHeaders:true,legacyHeaders:false}),async(req,res)=>{
