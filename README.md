@@ -90,7 +90,7 @@ The frontend is a static site; the API URL is currently configured in `app.js`.
 - Eigenständige Admin-PWA unter `/studio.html` mit eigenem hellen Workspace-Design; die öffentliche Chat-Oberfläche bleibt unverändert.
 - Installationsdiagnose, eigenständige Manifest-Icons und browserabhängige Installationshinweise.
 - Studio-Verwaltung für Konten/Rollen, Support-Tickets, Tageslimit, Wartungsmodus und öffentliche Ankündigungen.
-- Aggregierte Admin-Übersicht mit neuen Konten, bestätigten E-Mail-Adressen, aktiven Nutzern, Chat-Aktivität und Ticketstatus. Es werden keine Chat-Inhalte in der Übersicht ausgegeben.
+- Aggregierte Admin-Übersicht mit neuen Konten, aktiven Nutzern, Chat-Aktivität und Ticketstatus. E-Mail-Verifizierung ist im aktuellen Backend nicht implementiert. Es werden keine Chat-Inhalte in der Übersicht ausgegeben.
 - Die Installationsfunktion setzt HTTPS, ein unterstütztes Browser-Verhalten und eine gültige Service-Worker-/Manifest-Konfiguration voraus. Auf iPhone/iPad erfolgt das Hinzufügen über Safari → Teilen → Zum Home-Bildschirm.
 
 
