@@ -631,7 +631,9 @@ async function checkDailyQuota(userId){
  const dailyLimit=premiumActive?PREMIUM_TIERS[p.premium_tier]:Math.max(1,Math.min(500,Number(limitResult.rows[0]?.value)||30));
  if(premiumActive&&u.blocked_until){await pool.query("UPDATE user_message_usage SET blocked_until=NULL WHERE user_id=$1",[userId]);u.blocked_until=null}
  if(u.blocked_until&&new Date(u.blocked_until)>now)return {blocked:true,until:u.blocked_until,count:u.message_count,limit:dailyLimit,premiumActive};
- if(u.blocked_until&&new Date(u.blocked_until)<=now){const resetAfterPause=await pool.query("UPDATE user_message_usage SET message_count=0,blocked_until=NULL WHERE user_id=$1 RETURNING usage_date,message_count,blocked_until",[userId]);u=resetAfterPause.rows[0]}
+ // Reaching the quota blocks further requests until the usage date rolls over.
+ // Do not reset message_count after the 12-hour cooldown: that allowed a second
+ // full quota on the same calendar day.
  if(u.message_count>=dailyLimit){const until=new Date(now.getTime()+12*60*60*1000);await pool.query("UPDATE user_message_usage SET blocked_until=$1 WHERE user_id=$2",[until,userId]);return {blocked:true,until,count:u.message_count,limit:dailyLimit,premiumActive}}
  return {blocked:false,count:u.message_count,remaining:dailyLimit-u.message_count,limit:dailyLimit,premiumActive,premiumTier:premiumActive?p.premium_tier:null,premiumExpiresAt:premiumActive?expires.toISOString():null}
 }
