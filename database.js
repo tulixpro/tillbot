@@ -35,6 +35,8 @@ async function initDatabase() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verification_required BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS recovery_code_hash TEXT;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;
+    -- Accounts without an email address cannot be email-verified.
+    UPDATE users SET email_verified=FALSE WHERE email IS NULL AND email_verified=TRUE;
     CREATE TABLE IF NOT EXISTS email_action_tokens (
       id BIGSERIAL PRIMARY KEY,
       user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
