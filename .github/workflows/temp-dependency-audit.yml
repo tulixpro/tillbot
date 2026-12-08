@@ -3,22 +3,33 @@ name: Temporary dependency audit
 on:
   pull_request:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          persist-credentials: true
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Resolve full dependency tree
+      - name: Generate reproducible lockfile
         run: npm install --package-lock-only --ignore-scripts
-      - name: Print full audit report
+      - name: Commit lockfile to audit branch
         run: |
-          npm audit --json > npm-audit.json || true
-          node -e "const a=require('./npm-audit.json'); console.log(JSON.stringify(a.metadata)); for (const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(JSON.stringify({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==='string'?x:{name:x.name,title:x.title,range:x.range,url:x.url})}))"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Add reproducible dependency lockfile"
+            git push origin HEAD:${{ github.head_ref }}
+          fi
+      - name: Audit every dependency
+        run: npm audit --audit-level=moderate
+      - name: Check runtime syntax
+        run: npm run check
