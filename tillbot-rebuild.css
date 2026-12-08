@@ -1230,3 +1230,5 @@ html,body{
 @media(max-width:600px){
  #sidebar{width:min(248px,80vw)!important;max-width:80vw!important}
 }
+
+#premiumPreviewCard .premiumAccount{margin:14px 14px 0;padding:13px 15px;border:1px solid #d5def0;border-radius:12px;background:#f3f6ff;color:#25375a;font-size:13px;font-weight:650;line-height:1.5}#premiumPreviewCard .premiumAccount.premiumActive{border-color:#9bd8c2;background:#effaf5;color:#145c42}#premiumPreviewCard .premiumFoot button{margin-top:4px;padding:9px 13px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;color:#253047;font-weight:650}#premiumPreviewCard .premiumFoot button:hover{background:#edf2f9}
