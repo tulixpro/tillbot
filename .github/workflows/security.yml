@@ -22,9 +22,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Resolve dependencies without running install scripts
+      - name: Install locked dependencies without running install scripts
         run: npm ci --ignore-scripts
-      - name: Audit production dependencies
+      - name: Audit all dependencies
         run: npm audit --audit-level=moderate
       - name: Check JavaScript syntax
         run: |
@@ -34,3 +34,4 @@ jobs:
           node --check cookie-seasonal.js
           node --check tillbot/sw.js
           node --input-type=module --check < tillbot/app.js
+          npm run check
