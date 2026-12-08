@@ -4,7 +4,6 @@ const rateLimit = require("express-rate-limit");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
-const archiver = require("archiver");
 const { pool, initDatabase } = require("./database");
 
 const app = express();
@@ -726,10 +725,11 @@ app.post("/api/core/game/package", auth, rateLimit({ windowMs: 10 * 60_000, limi
   const quote = String.fromCharCode(39);
   const csp = '<meta http-equiv="Content-Security-Policy" content="default-src ' + quote + 'none' + quote + '; script-src ' + quote + 'unsafe-inline' + quote + '; style-src ' + quote + 'unsafe-inline' + quote + '; img-src data: blob:; font-src data:; media-src data: blob:; connect-src ' + quote + 'none' + quote + '; object-src ' + quote + 'none' + quote + '; base-uri ' + quote + 'none' + quote + '; form-action ' + quote + 'none' + quote + '">';
   const safeHtml = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, match => match + csp) : html;
-  const projectPackage = { name: "tillbot-ai-game", version: "1.0.0", private: true, description: "Eigenes, mit TILLBOT CORE erstelltes Offline-Spiel", main: "main.cjs", scripts: { "build:win": "electron-builder --win portable --x64" }, devDependencies: { electron: "^39.0.0", "electron-builder": "^26.0.12" }, build: { appId: "de.tillbot.aigame", productName: "Mein KI-Spiel", files: ["index.html", "main.cjs", "package.json"], directories: { output: "dist" }, win: { target: ["portable"], artifactName: "Mein-KI-Spiel-${version}-${arch}.${ext}" } } };
+  const projectPackage = { name: "tillbot-ai-game", version: "1.0.0", private: true, description: "Eigenes, mit TILLBOT CORE erstelltes Offline-Spiel", main: "main.cjs", scripts: { "build:win": "electron-builder --win portable --x64" }, devDependencies: { electron: "^45.6.1", "electron-builder": "^26.0.12" }, build: { appId: "de.tillbot.aigame", productName: "Mein KI-Spiel", files: ["index.html", "main.cjs", "package.json"], directories: { output: "dist" }, win: { target: ["portable"], artifactName: "Mein-KI-Spiel-${version}-${arch}.${ext}" } } };
   const readme = "WINDOWS-BUILD\n\n1. ZIP unter Windows entpacken.\n2. Node.js LTS von https://nodejs.org installieren.\n3. BUILD-WINDOWS.bat doppelklicken.\n4. Die portable EXE liegt anschließend im Ordner dist.\n\nDer Build läuft auf deinem Windows-PC. Dieses Paket ist noch nicht die fertige EXE. Das Spiel läuft offline; Electron deaktiviert Node-Integration und blockiert externe Netzwerkaufrufe.\n";
   res.set({ "Content-Type": "application/zip", "Content-Disposition": 'attachment; filename="tillbot-windows-game-project.zip"', "Cache-Control": "no-store" });
-  const archive = archiver("zip", { zlib: { level: 8 } });
+  const { ZipArchive } = await import("archiver");
+  const archive = new ZipArchive({ zlib: { level: 8 } });
   archive.on("error", error => { console.error("Game project archive failed:", error.message); if (!res.headersSent) res.status(500).end("Projekt konnte nicht gepackt werden."); else res.destroy(error); });
   archive.pipe(res);
   archive.append(safeHtml, { name: "index.html" });
@@ -737,7 +737,7 @@ app.post("/api/core/game/package", auth, rateLimit({ windowMs: 10 * 60_000, limi
   archive.append(JSON.stringify(projectPackage, null, 2), { name: "package.json" });
   archive.append("@echo off\r\nchcp 65001 >nul\r\ntitle TILLBOT - Windows-Spiel bauen\r\necho TILLBOT CORE - Windows-Spiel erstellen\r\nwhere node >nul 2>nul\r\nif errorlevel 1 ( echo Bitte Node.js LTS von https://nodejs.org installieren. & pause & exit /b 1 )\r\necho Installiere Build-Abhaengigkeiten ...\r\ncall npm install\r\nif errorlevel 1 goto error\r\necho Erstelle portable Windows-EXE ...\r\ncall npm run build:win\r\nif errorlevel 1 goto error\r\necho Fertig! Die EXE liegt im Ordner dist.\r\nexplorer dist\r\npause\r\nexit /b 0\r\n:error\r\necho Build fehlgeschlagen. Pruefe die Fehlermeldung oben.\r\npause\r\nexit /b 1", { name: "BUILD-WINDOWS.bat" });
   archive.append(readme, { name: "README-WINDOWS.txt" });
-  archive.finalize();
+  await archive.finalize();
 });
 
 app.post("/api/core/chat", auth, coreAccountLimit, rateLimit({ windowMs: 60_000, limit: 8, standardHeaders: true, legacyHeaders: false, message: { error: "CORE ist gerade stark ausgelastet. Bitte eine Minute warten." } }), async (_req, res, next) => { try { const m = await getMaintenance(); if (m.enabled) return res.status(503).json({ error: m.message }); next(); } catch { return res.status(503).json({ error: "Wartungsstatus konnte nicht geprüft werden." }); } }, async (req, res) => {
