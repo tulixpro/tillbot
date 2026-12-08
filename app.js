@@ -55,7 +55,7 @@ async function api(path, options={}) {
 }
 // Expose compatibility globals for any inline/legacy workspace handlers.
 window.api = api;
-window.Nexo AI_API = API;
+window.NexoAI_API = API;
 
 function authMode(reg){
  registerMode=reg;
