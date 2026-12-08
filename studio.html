@@ -80,7 +80,34 @@ h1{background:linear-gradient(100deg,#18243a,#315f9d 72%,#377da9);background-cli
 @media(max-width:720px){.hero{grid-template-columns:1fr}.statGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.card,.card.third{grid-column:1/-1}.top{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.btn{transition:none}}
 </style>
-</head>
+<style id="studio-tablet-upgrade">
+/* Studio tablet layout: horizontal section navigation and full-width workspace. */
+@media (min-width:761px) and (max-width:1100px){
+ .wrap{width:calc(100% - 36px)!important;max-width:1000px!important;margin:0 auto!important;padding-top:22px}
+ .nav{position:sticky!important;top:68px!important;left:auto!important;bottom:auto!important;width:100%!important;max-height:none!important;flex-direction:row!important;align-items:center!important;gap:6px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:9px!important;margin:0 0 16px!important;border-radius:13px!important;white-space:nowrap;scrollbar-width:thin}
+ .nav a{flex:0 0 auto!important;padding:9px 11px!important}
+ .top{position:sticky;top:0}
+ .hero{grid-template-columns:1.2fr .8fr;gap:14px;padding:18px 0 22px}
+ .grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .card,.card.third{grid-column:span 3}
+ .card.full{grid-column:1/-1}
+ .statGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .sectionHead{scroll-margin-top:125px}
+}
+@media (max-width:760px){
+ .wrap{width:calc(100% - 22px)!important;margin:0 auto!important;padding-top:14px}
+ .nav{position:sticky!important;top:62px!important;left:auto!important;bottom:auto!important;width:100%!important;max-height:none!important;flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important;gap:5px!important;padding:8px!important;margin:0 0 14px!important;border-radius:12px!important;white-space:nowrap}
+ .nav a{flex:0 0 auto!important;padding:8px 10px!important;font-size:11px!important}
+ .top{position:sticky;top:0;z-index:20}
+ .topActions{justify-content:flex-end}
+ .hero{padding:16px 0 18px}
+ .sectionHead{align-items:flex-start;flex-wrap:wrap;scroll-margin-top:118px}
+ .statGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .statusList{grid-template-columns:1fr}
+ .card{padding:15px}
+}
+@media (prefers-reduced-motion:reduce){.nav{scroll-behavior:auto!important}}
+</style></head>
 <body>
 <header class="top"><div class="brand"><img src="./icons/tillbot.svg" alt=""><div>TILLBOT STUDIO <span style="color:var(--accent)">PRO</span><small>ADMIN CONTROL CENTER</small></div></div><div class="topActions"><button class="btn hidden" id="notificationBell" type="button">🔔 <span id="notificationCount">0</span></button><button class="btn primary" id="install">↓ Installieren</button><a class="btn quiet" href="./updates.html">Öffentliche Updates ↗</a><a class="btn quiet" href="./">Chat ↗</a><div class="profileChip hidden" id="adminProfile"><span class="avatar" id="profileAvatar">A</span><span><b id="profileName">Admin</b><small id="profileRole">Administrator</small></span></div></div></header>
 <main class="wrap">
