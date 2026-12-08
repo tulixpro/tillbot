@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081321">
-<meta name="description" content="Offizielle TILLBOT Updates, Ankündigungen und Systemstatus.">
+<meta name="description" content="Offizielle Nexto AI Updates, Ankündigungen und Systemstatus.">
 <link rel="icon" href="./icons/tillbot.svg" type="image/svg+xml">
-<title>TILLBOT Updates · News &amp; Systemstatus</title>
+<title>Nexto AI Updates · News &amp; Systemstatus</title>
 <style>
 :root{color-scheme:dark;--bg:#081321;--panel:#101e31;--panel2:#14243a;--line:#293d59;--text:#eff5ff;--muted:#9eafc7;--accent:#91a8ff;--mint:#68dfcb;--shadow:0 18px 48px #02091666}
 *{box-sizing:border-box}
@@ -95,14 +95,14 @@ body{background:radial-gradient(ellipse at 12% -8%,#285b3c 0,transparent 38%),ra
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><img src="./icons/tillbot.svg" alt=""><div>TILLBOT UPDATES<small>NEWS · RELEASES · SYSTEMSTATUS</small></div></div><a class="btn" href="./">← Zurück zu TILLBOT</a></header>
+<header class="top"><div class="brand"><img src="./icons/tillbot.svg" alt=""><div>Nexto AI UPDATES<small>NEWS · RELEASES · SYSTEMSTATUS</small></div></div><a class="btn" href="./">← Zurück zu Nexto AI</a></header>
 <main>
-<section class="hero"><div><span class="eyebrow">OFFIZIELLE ANKÜNDIGUNGEN</span><h1>Was sich bei TILLBOT tut.</h1><p>Neue Funktionen, Produkt-Updates und wichtige Hinweise – übersichtlich, verständlich und an einem Ort.</p></div><div class="status" id="status" role="status" aria-live="polite"><b>Systemstatus</b><span>Wird geprüft …</span></div></section>
+<section class="hero"><div><span class="eyebrow">OFFIZIELLE ANKÜNDIGUNGEN</span><h1>Was sich bei Nexto AI tut.</h1><p>Neue Funktionen, Produkt-Updates und wichtige Hinweise – übersichtlich, verständlich und an einem Ort.</p></div><div class="status" id="status" role="status" aria-live="polite"><b>Systemstatus</b><span>Wird geprüft …</span></div></section>
 
 <section class="xmas" aria-labelledby="xmasTitle">
- <div class="xmas-kicker">✦ DIE MAGISCHE JAHRESZEIT BEI TILLBOT ✦</div>
+ <div class="xmas-kicker">✦ DIE MAGISCHE JAHRESZEIT BEI Nexto AI ✦</div>
  <h2 id="xmasTitle">Weihnachten rückt näher! 🎄</h2>
- <p>Ein bisschen Weihnachtszauber für die TILLBOT-Community.</p>
+ <p>Ein bisschen Weihnachtszauber für die Nexto AI-Community.</p>
  <div class="xmas-actions"><button class="btn" id="countdownToggle" type="button" aria-expanded="false" aria-controls="christmasCountdown">🎁 Countdown bis Weihnachten</button></div>
  <div class="countdown" id="christmasCountdown" aria-hidden="true">
   <strong>Der Countdown läuft:</strong>
@@ -120,7 +120,7 @@ body{background:radial-gradient(ellipse at 12% -8%,#285b3c 0,transparent 38%),ra
 <button type="button" data-filter="all" aria-pressed="true">Alle</button><button type="button" data-filter="release" aria-pressed="false">Releases</button><button type="button" data-filter="feature" aria-pressed="false">Funktionen</button><button type="button" data-filter="update" aria-pressed="false">Updates</button><button type="button" data-filter="maintenance" aria-pressed="false">Wartung</button><button type="button" data-filter="security" aria-pressed="false">Sicherheit</button><button type="button" data-filter="event" aria-pressed="false">Events</button><button type="button" data-filter="general" aria-pressed="false">Allgemein</button>
 </nav>
 <section id="list" class="list" aria-live="polite" aria-busy="true"><div class="empty">Ankündigungen werden geladen …</div></section>
-<footer class="foot"><span>TILLBOT · Öffentlicher Produktverlauf</span><span><a href="./studio.html">Zum Studio</a> · <a href="./">Chat öffnen</a></span></footer>
+<footer class="foot"><span>Nexto AI · Öffentlicher Produktverlauf</span><span><a href="./studio.html">Zum Studio</a> · <a href="./">Chat öffnen</a></span></footer>
 </main>
 <script>
 (()=>{
@@ -145,7 +145,7 @@ function render(){
   const tag=document.createElement("span");tag.className="tag";tag.textContent=labels[x.category]||"Allgemein";
   const date=document.createElement("time");date.dateTime=x.created_at||"";date.textContent=fmt(x.created_at);
   meta.append(tag,date);
-  const title=document.createElement("h2");title.textContent=String(x.title||"TILLBOT-Update");
+  const title=document.createElement("h2");title.textContent=String(x.title||"Nexto AI-Update");
   const body=document.createElement("p");body.textContent=String(x.message||"Weitere Informationen folgen.");
   card.append(meta,title,body);
   if(typeof x.link_url==="string"){
