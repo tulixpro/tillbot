@@ -235,7 +235,7 @@ app.post("/api/admin/bootstrap", auth, rateLimit({ windowMs: 15 * 60_000, limit:
 
 app.get("/api/me", auth, (req, res) => res.json({ user: req.user }));
 
-const availableGroqModels=()=>[...new Set(["openai/gpt-oss-120b","openai/gpt-oss-20b","qwen/qwen3.8-27b",...(process.env.GROQ_ALLOWED_MODELS||"").split(",").map(x=>x.trim()).filter(Boolean)])].filter(x=>x&&x!=="llama-3.3-70b-versatile").slice(0,12);
+const availableGroqModels=()=>[...new Set(["openai/gpt-oss-120b","openai/gpt-oss-120b","qwen/qwen3.8-27b",...(process.env.GROQ_ALLOWED_MODELS||"").split(",").map(x=>x.trim()).filter(Boolean)])].filter(x=>x&&x!=="llama-3.3-70b-versatile").slice(0,12);
 app.get("/api/preferences",auth,async(req,res)=>{
  const {rows}=await pool.query("SELECT instructions,model FROM user_preferences WHERE user_id=$1",[req.user.id]);
  const p=rows[0]||{instructions:"",model:process.env.GROQ_MODEL||"openai/gpt-oss-120b"};
@@ -660,7 +660,7 @@ app.get("/api/core/status", auth, async (_req, res) => {
     res.set("Cache-Control", "no-store").json({
       enabled,
       available: enabled && Boolean(process.env.GROQ_API_KEY),
-      model: process.env.CORE_MODEL || "openai/gpt-oss-20b",
+      model: process.env.CORE_MODEL || "openai/gpt-oss-120b",
       provider: "Groq"
     });
   } catch {
@@ -686,7 +686,7 @@ app.post("/api/core/game", auth, coreGameLimit, coreGameAccountLimit, async (_re
   const timeout = setTimeout(() => controller.abort(), 90_000);
   res.on("close", () => { if (!res.writableEnded) controller.abort(); });
   try {
-    const model = String(req.body?.mode === "math" ? (process.env.CORE_MATH_MODEL || "openai/gpt-oss-120b") : (process.env.CORE_MODEL || "openai/gpt-oss-20b"));
+    const model = String(req.body?.mode === "math" ? (process.env.CORE_MATH_MODEL || "openai/gpt-oss-120b") : (process.env.CORE_MODEL || "openai/gpt-oss-120b"));
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST", signal: controller.signal,
       headers: { Authorization: "Bearer " + process.env.GROQ_API_KEY, "Content-Type": "application/json" },
@@ -777,7 +777,7 @@ app.post("/api/core/chat", auth, coreAccountLimit, rateLimit({ windowMs: 60_000,
     const adminStyle=({balanced:"Antworte ausgewogen: zuerst die direkte Lösung, dann eine kurze Erklärung.",concise:"Antworte knapp und direkt, ohne wichtige Details auszulassen.",detailed:"Antworte ausführlich, strukturiert und mit hilfreichen Beispielen."})[coreConfig.core_admin_style]||"Antworte ausgewogen und verständlich.";
     const coreTemperature=coreMode==="math"?0.15:Math.min(0.9,Math.max(0.1,Number(coreConfig.core_admin_temperature)||0.55));
     const coreMaxTokens=Math.min(coreMode==="roblox"?3200:coreMode==="math"?2600:1800,Math.max(256,Number(coreConfig.core_admin_max_tokens)||(coreMode==="roblox"?2600:coreMode==="math"?2000:1100)));
-    const model = String(process.env.CORE_MODEL || "openai/gpt-oss-20b");
+    const model = String(process.env.CORE_MODEL || "openai/gpt-oss-120b");
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       signal: controller.signal,
