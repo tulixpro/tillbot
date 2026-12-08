@@ -1232,3 +1232,26 @@ html,body{
 }
 
 #premiumPreviewCard .premiumAccount{margin:14px 14px 0;padding:13px 15px;border:1px solid #d5def0;border-radius:12px;background:#f3f6ff;color:#25375a;font-size:13px;font-weight:650;line-height:1.5}#premiumPreviewCard .premiumAccount.premiumActive{border-color:#9bd8c2;background:#effaf5;color:#145c42}#premiumPreviewCard .premiumFoot button{margin-top:4px;padding:9px 13px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;color:#253047;font-weight:650}#premiumPreviewCard .premiumFoot button:hover{background:#edf2f9}
+
+
+/* Tablet workspace refinement: preserve useful space without hiding key controls. */
+@media (min-width:821px) and (max-width:1100px){
+ #sidebar{flex-basis:218px;width:218px;padding:14px 10px}
+ #app.layout>main{min-width:0}
+ #app main>header{gap:7px;padding-inline:12px}
+ #app .headTitle small{font-size:9px}
+ #app .modelPickerBtn{max-width:160px}
+ #app .chat{max-width:100%;padding:22px clamp(18px,3vw,30px)}
+ #app .bubble.bot{max-width:100%}
+ .composerArea{padding-inline:18px}
+}
+@media (min-width:821px) and (max-width:1100px) and (orientation:landscape){
+ #sidebar{flex-basis:205px;width:205px}
+ #app .chat{padding-inline:22px}
+}
+@media (max-width:820px){
+ #app main>header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(14px);border-bottom:1px solid #e8ebf0}
+ #app .composerArea{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+ #app .composer textarea{min-height:44px;max-height:34dvh}
+ #app .bubble.bot .messageActions button{min-height:36px;padding:7px 10px}
+}
