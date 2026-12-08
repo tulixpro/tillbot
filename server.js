@@ -37,7 +37,7 @@ try {
   const parsedFrontend = new URL(configuredFrontend);
   if (parsedFrontend.protocol === "https:") normalizedFrontend = parsedFrontend.origin;
 } catch {}
-const allowedFrontendOrigins = new Set(["https://tulixpro.github.io", normalizedFrontend]);
+const allowedFrontendOrigins = new Set(["https://tulixpro.github.io", "https://tillbot.onrender.com", normalizedFrontend]);
 app.use((req, res, next) => {
   const requestOrigin = req.headers.origin;
   if (requestOrigin && !allowedFrontendOrigins.has(requestOrigin)) return res.sendStatus(403);
