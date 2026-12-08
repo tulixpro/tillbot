@@ -15,9 +15,9 @@
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
-    "archiver": "^7.0.1"
+    "archiver": "^8.0.0"
   },
   "devDependencies": {
-    "electron": "^39.0.0"
+    "electron": "^45.6.1"
   }
 }
