@@ -1,11 +1,11 @@
 {
-  "name": "Nexo AI – AI Workspace",
-  "short_name": "Nexo AI",
+  "name": "TILLBOT – AI Workspace",
+  "short_name": "TILLBOT",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f5f7fb",
   "theme_color": "#f5f7fb",
-  "description": "Nexo AI – Dein persönlicher, anpassbarer KI-Workspace.",
+  "description": "TILLBOT – Dein persönlicher, anpassbarer KI-Workspace.",
   "icons": [
     {
       "src": "./icons/tillbot.svg",
