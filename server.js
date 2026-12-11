@@ -122,7 +122,7 @@ async function auth(req, res, next) {
 async function optionalAuth(req, res, next) {
   const header = req.headers.authorization;
   if (!header) return next();
-  const raw = header.replace(/^Bearer\\s+/i, "");
+  const raw = header.replace(/^Bearer\s+/i, "");
   try {
     const payload = jwt.verify(raw, TOKEN_SECRET, { algorithms: ["HS256"] });
     const { rows } = await pool.query("SELECT id, username, role, token_version, premium_tier, premium_expires_at FROM users WHERE id=$1", [Number(payload.sub)]);
