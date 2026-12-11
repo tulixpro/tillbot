@@ -6,11 +6,12 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: "23 4 * * 1"
+    - cron: "23 4 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
+  security-events: write
 
 jobs:
   security:
@@ -35,3 +36,16 @@ jobs:
           node --check tillbot/sw.js
           node --input-type=module --check < tillbot/app.js
           npm run check
+
+  codeql:
+    name: CodeQL JavaScript analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: javascript
+      - name: Run CodeQL analysis
+        uses: github/codeql-action/analyze@v4
