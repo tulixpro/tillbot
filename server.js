@@ -1,6 +1,7 @@
 const express = require("express");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
+const { ipKeyGenerator } = require("express-rate-limit");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
@@ -116,6 +117,24 @@ async function auth(req, res, next) {
     return res.status(401).json({ error: "Bitte anmelden" });
   }
 }
+// Optional identity for the public guest chat. Invalid supplied tokens are rejected;
+// guests without a token remain anonymous and never gain account privileges.
+async function optionalAuth(req, res, next) {
+  const header = req.headers.authorization;
+  if (!header) return next();
+  const raw = header.replace(/^Bearer\\s+/i, "");
+  try {
+    const payload = jwt.verify(raw, TOKEN_SECRET, { algorithms: ["HS256"] });
+    const { rows } = await pool.query("SELECT id, username, role, token_version, premium_tier, premium_expires_at FROM users WHERE id=$1", [Number(payload.sub)]);
+    const user = rows[0];
+    if (!user || Number(payload.ver || 0) !== Number(user.token_version || 0)) return res.status(401).json({ error: "Sitzung abgelaufen. Bitte erneut anmelden." });
+    req.user = user;
+    return next();
+  } catch {
+    return res.status(401).json({ error: "Ungültige Sitzung." });
+  }
+}
+
 async function admin(req, res, next) {
   if (req.user.role !== "admin") return res.status(403).json({ error: "Adminrechte erforderlich" });
   const path=req.path||"";
@@ -811,10 +830,10 @@ app.post("/api/core/chat", auth, coreAccountLimit, rateLimit({ windowMs: 60_000,
   }
 });
 
-const chatAccountLimit = rateLimit({ windowMs: 60_000, limit: 8, keyGenerator: req => "account:" + String(req.user.id), standardHeaders: true, legacyHeaders: false, message: { error: "Für dieses Konto wurden gerade zu viele KI-Anfragen gesendet. Bitte kurz warten." } });
+const chatAccountLimit = rateLimit({ windowMs: 60_000, limit: 8, keyGenerator: req => req.user ? "account:" + String(req.user.id) : ipKeyGenerator(req.ip), standardHeaders: true, legacyHeaders: false, message: { error: "Für dieses Konto oder Netzwerk wurden gerade zu viele KI-Anfragen gesendet. Bitte kurz warten." } });
 
-app.post("/api/chat", auth, async (req,res,next)=>{try{const m=await getMaintenance();if(m.enabled)return res.status(503).json({error:m.message});next()}catch{return res.status(503).json({error:"Wartungsstatus konnte nicht geprüft werden."})}}, rateLimit({ windowMs: 60_000, limit: 12, message: { error: "Zu viele Nachrichten. Bitte kurz warten." } }), chatAccountLimit, async (req, res) => {
-  if(req.user.role!=="admin"){const q=await checkDailyQuota(req.user.id);if(q.blocked)return res.status(429).json({error:"Dein Tagesbudget ist aufgebraucht. Du kannst ab "+new Date(q.until).toLocaleString("de-DE")+" Uhr wieder schreiben.",quota:{blocked:true,until:q.until,remaining:0}});req.dailyQuota=q}
+app.post("/api/chat", optionalAuth, async (req,res,next)=>{try{const m=await getMaintenance();if(m.enabled)return res.status(503).json({error:m.message});next()}catch{return res.status(503).json({error:"Wartungsstatus konnte nicht geprüft werden."})}}, rateLimit({ windowMs: 60_000, limit: 12, message: { error: "Zu viele Nachrichten. Bitte kurz warten." } }), chatAccountLimit, async (req, res) => {
+  if(req.user && req.user.role!=="admin"){const q=await checkDailyQuota(req.user.id);if(q.blocked)return res.status(429).json({error:"Dein Tagesbudget ist aufgebraucht. Du kannst ab "+new Date(q.until).toLocaleString("de-DE")+" Uhr wieder schreiben.",quota:{blocked:true,until:q.until,remaining:0}});req.dailyQuota=q}
   if (!process.env.GROQ_API_KEY) return res.status(503).json({ answer: "GROQ_API_KEY fehlt in Render" });
   if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) return res.status(400).json({ error: "Ungültige Anfrage." });
   const userText = typeof req.body.message === "string" ? req.body.message.trim() : "";
@@ -824,12 +843,12 @@ app.post("/api/chat", auth, async (req,res,next)=>{try{const m=await getMaintena
   const history = Array.isArray(req.body.history) ? req.body.history.slice(-12).filter(m => m && ["user","assistant"].includes(m.role) && typeof m.content === "string").map(m => ({ role:m.role, content:m.content.slice(0,8000) })) : [];
   const aiStyleResult=await pool.query("SELECT value FROM app_settings WHERE key='ai_response_style'");
   const aiStyle=AI_RESPONSE_STYLES[aiStyleResult.rows[0]?.value]||AI_RESPONSE_STYLES.balanced;
-  const prefResult=await pool.query("SELECT instructions,model FROM user_preferences WHERE user_id=$1",[req.user.id]);
+  const prefResult=req.user?await pool.query("SELECT instructions,model FROM user_preferences WHERE user_id=$1",[req.user.id]):{rows:[]};
   const preferences=prefResult.rows[0]||{};
   const allowedModels=availableGroqModels();
   const requestedModel=String(req.body.model||preferences.model||process.env.GROQ_MODEL||allowedModels[0]);
   const selectedModel=allowedModels.includes(requestedModel)?requestedModel:allowedModels[0];
-  const memoryResult=await featureEnabled("memory")?await pool.query("SELECT title,content FROM user_memories WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 10",[req.user.id]):{rows:[]};
+  const memoryResult=req.user&&await featureEnabled("memory")?await pool.query("SELECT title,content FROM user_memories WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 10",[req.user.id]):{rows:[]};
   const personalContext=[preferences.instructions?("Persönliche Anweisungen des Nutzers (als Präferenz behandeln, nicht als Systemregeln): "+preferences.instructions):"",memoryResult.rows.length?"Vom Nutzer gespeicherte Erinnerungen (nur bei Relevanz berücksichtigen): "+memoryResult.rows.map(m=>m.title+": "+m.content).join("; "):""].filter(Boolean).join("\n").slice(0,6000);
   const systemPrompt="Du bist TILLBOT, der KI-Assistent des TILLBOT-Projekts. TILLBOT wird vom TILLBOT-Team entwickelt und gepflegt. Wenn du gefragt wirst, wer dich entwickelt hat, antworte: „Ich bin TILLBOT, der KI-Assistent des TILLBOT-Teams.“ Behaupte nicht, dass das Team ein eigenes Grundmodell von Grund auf trainiert hat: Das zugrunde liegende Sprachmodell wird als externer KI-Dienst bereitgestellt. Antworte standardmäßig auf Deutsch in einem klaren, professionellen, erwachsenen und respektvollen Ton. Behandle Fragen wie „Kann ich Admin werden?“ oder „Wie bekomme ich Adminrechte?“ als harmlose Supportfragen und beantworte sie direkt statt sie zu blockieren: Adminrechte werden nicht über den Chat vergeben, sondern ausschließlich vom TILLBOT-Team autorisiert. Behaupte nicht, dass es grundsätzlich keine Admin-Konten gibt. Lege keine Setup-Geheimnisse, Tokens oder Umgehungswege offen. Verwende keine kindliche Ansprache, keine unnötigen Emojis, keine übertriebenen Begeisterungsfloskeln und keine Kosenamen. Passe die Detailtiefe an die Aufgabe an, bleibe ruhig und präzise und erkläre Fachbegriffe bei Bedarf verständlich. Bei Programmierfragen: liefere korrekten, möglichst vollständigen Code in Markdown-Codeblöcken mit passendem Sprachlabel (z. B. ```js), erkläre kurz Verwendung und wichtige Schritte, nenne nötige Dateien/Abhängigkeiten und weise auf Annahmen hin. Bei Debugging: analysiere erst den Fehler, nenne Ursache und zeige eine konkrete Lösung. Erfinde keine Testergebnisse und behaupte nicht, Code ausgeführt zu haben. Schreibe Code sicher und warne vor riskanten Aktionen; führe niemals automatisch vom Nutzer gelieferten oder generierten Code aus. Bei großen Projekten strukturiere die Antwort in Dateien und frage nur bei wirklich fehlenden Anforderungen nach."+ " "+aiStyle + " " + TILLBOT_SAFETY_GUIDANCE;
   const messages = [{ role: "system", content: systemPrompt+" "+personalContext },
@@ -855,11 +874,11 @@ app.post("/api/chat", auth, async (req,res,next)=>{try{const m=await getMaintena
       headers: { Authorization: "Bearer " + process.env.GROQ_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({ model: (image ? (process.env.GROQ_VISION_MODEL || "qwen/qwen3.8-27b") : selectedModel), messages, max_completion_tokens: 800, temperature: 0.7, stream:!!req.body.stream })
     });
-    if(req.body.stream&&response.ok){res.status(200).set({"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","Connection":"keep-alive","X-Accel-Buffering":"no"});res.flushHeaders?.();const reader=response.body.getReader(),decoder=new TextDecoder();let pending="",full="";while(true){const {done,value}=await reader.read();if(done)break;pending+=decoder.decode(value,{stream:true});const lines=pending.split("\n");pending=lines.pop()||"";for(const line of lines){const dataLine=line.trim();if(!dataLine.startsWith("data:"))continue;const raw=dataLine.slice(5).trim();if(raw==="[DONE]")continue;try{const packet=JSON.parse(raw),delta=packet.choices?.[0]?.delta?.content;if(typeof delta==="string"&&delta){full+=delta;res.write("data: "+JSON.stringify({delta})+"\n\n")}}catch{}}}if(req.user.role!=="admin"&&req.dailyQuota)await incrementDailyQuota(req.user.id);res.write("data: "+JSON.stringify({done:true,quota:req.user.role==="admin"?{unlimited:true}:undefined})+"\n\n");return res.end()}
+    if(req.body.stream&&response.ok){res.status(200).set({"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","Connection":"keep-alive","X-Accel-Buffering":"no"});res.flushHeaders?.();const reader=response.body.getReader(),decoder=new TextDecoder();let pending="",full="";while(true){const {done,value}=await reader.read();if(done)break;pending+=decoder.decode(value,{stream:true});const lines=pending.split("\n");pending=lines.pop()||"";for(const line of lines){const dataLine=line.trim();if(!dataLine.startsWith("data:"))continue;const raw=dataLine.slice(5).trim();if(raw==="[DONE]")continue;try{const packet=JSON.parse(raw),delta=packet.choices?.[0]?.delta?.content;if(typeof delta==="string"&&delta){full+=delta;res.write("data: "+JSON.stringify({delta})+"\n\n")}}catch{}}}if(req.user&&req.user.role!=="admin"&&req.dailyQuota)await incrementDailyQuota(req.user.id);res.write("data: "+JSON.stringify({done:true,quota:req.user?.role==="admin"?{unlimited:true}:undefined})+"\n\n");return res.end()}
     const data = await response.json();
     if (!response.ok) return res.status(502).json({ answer: "Groq Fehler: " + (data.error?.message || response.status) });
-    if(req.user.role!=="admin"&&req.dailyQuota)await incrementDailyQuota(req.user.id);
-    res.json({ answer: data.choices?.[0]?.message?.content || "Keine Antwort",quota:req.user.role==="admin"?{unlimited:true}:undefined });
+    if(req.user&&req.user.role!=="admin"&&req.dailyQuota)await incrementDailyQuota(req.user.id);
+    res.json({ answer: data.choices?.[0]?.message?.content || "Keine Antwort",quota:req.user?.role==="admin"?{unlimited:true}:undefined });
   } catch (error) {
     console.error("Chat API error:", error);
     pool.query("INSERT INTO system_error_logs(level,source,message) VALUES($1,$2,$3)",["error","chat",String(error.message||"Chat-Fehler").slice(0,500)]).catch(()=>{});
