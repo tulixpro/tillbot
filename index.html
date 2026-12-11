@@ -10,7 +10,27 @@
 <title>TILLBOT – Deine KI. Deine Kontrolle.</title>
 <link rel="stylesheet" href="tillbot-rebuild.css?v=22"><link rel="stylesheet" href="tillbot-accessibility.css?v=1">
 </head>
-<body><div class="tb-startscreen" id="tbStartscreen" aria-hidden="true"><div class="tb-start-orb"><img src="./icons/tillbot.svg" alt=""></div><span class="tb-start-kicker">DEIN PERSÖNLICHER KI-ARBEITSPLATZ</span><h1>TILLBOT</h1><p>Ideen werden möglich.</p><span class="tb-start-status">CORE WIRD VORBEREITET</span><div class="tb-start-loader"><span></span></div><span class="tb-start-foot">PRIVATE AI WORKSPACE <i></i> LIQUID GLASS</span></div><div id="systemNotice" class="systemNotice hidden" role="status" aria-live="polite"><span class="noticeIcon" aria-hidden="true">✦</span><span id="systemNoticeText"></span><button id="dismissNotice" type="button" aria-label="Hinweis schließen" title="Hinweis schließen">×</button></div><div id="maintenanceScreen" class="maintenanceScreen hidden" role="status"><div class="maintenanceCard"><div class="maintenanceMark">✦</div><span class="eyebrow">TILLBOT 3.0 · SYSTEMUPDATE</span><h1>Wir sind gleich zurück.</h1><p id="maintenanceText">TILLBOT wird gerade gewartet. Bitte später erneut versuchen.</p><div class="maintenanceProgress"><span></span></div><small>Deine Chats bleiben gespeichert.</small></div></div><div id="auth" class="auth authV3">
+<body>
+<dialog id="tillbotSafetyWarning" aria-labelledby="tillbotSafetyTitle" aria-describedby="tillbotSafetyText">
+  <div class="tb-safety-warning-icon" aria-hidden="true">⚠</div>
+  <p class="tb-safety-kicker">SICHERHEITSHINWEIS</p>
+  <h2 id="tillbotSafetyTitle">Nutzung auf eigene Gefahr!</h2>
+  <p id="tillbotSafetyText">Nutze kein Passwort und keine E-Mail-Adresse, die du woanders verwendest. Teile keine vertraulichen Daten.</p>
+  <p class="tb-safety-countdown">Dieser Hinweis schließt automatisch in <strong id="tillbotSafetySeconds">10</strong> Sekunden.</p>
+</dialog>
+<style>
+#tillbotSafetyWarning{width:min(440px,calc(100% - 32px));padding:30px;border:1px solid #e8c66b;border-radius:20px;background:#fffdf5;color:#29251b;text-align:center;box-shadow:0 24px 80px #11182755}
+#tillbotSafetyWarning::backdrop{background:#101827b8;backdrop-filter:blur(5px)}
+.tb-safety-warning-icon{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 12px;border-radius:16px;background:#fff0c2;color:#8a5a00;font-size:30px}
+.tb-safety-kicker{margin:0;color:#8a5a00;font-size:10px;font-weight:800;letter-spacing:.14em}
+#tillbotSafetyWarning h2{margin:9px 0;font-size:23px;line-height:1.2}
+#tillbotSafetyWarning #tillbotSafetyText{margin:0;color:#554d3c;font-size:14px;line-height:1.6}
+.tb-safety-countdown{margin:18px 0 0;color:#756b58;font-size:11px}
+@media(prefers-reduced-motion:no-preference){#tillbotSafetyWarning[open]{animation:tbSafetyIn .2s ease-out}@keyframes tbSafetyIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}}
+</style>
+<script>
+(()=>{const dialog=document.getElementById("tillbotSafetyWarning"),counter=document.getElementById("tillbotSafetySeconds");if(!dialog||!counter||typeof dialog.showModal!=="function")return;let remaining=10;dialog.showModal();const timer=setInterval(()=>{remaining-=1;counter.textContent=String(Math.max(0,remaining));if(remaining<=0){clearInterval(timer);dialog.close()}},1000)})();
+</script><div class="tb-startscreen" id="tbStartscreen" aria-hidden="true"><div class="tb-start-orb"><img src="./icons/tillbot.svg" alt=""></div><span class="tb-start-kicker">DEIN PERSÖNLICHER KI-ARBEITSPLATZ</span><h1>TILLBOT</h1><p>Ideen werden möglich.</p><span class="tb-start-status">CORE WIRD VORBEREITET</span><div class="tb-start-loader"><span></span></div><span class="tb-start-foot">PRIVATE AI WORKSPACE <i></i> LIQUID GLASS</span></div><div id="systemNotice" class="systemNotice hidden" role="status" aria-live="polite"><span class="noticeIcon" aria-hidden="true">✦</span><span id="systemNoticeText"></span><button id="dismissNotice" type="button" aria-label="Hinweis schließen" title="Hinweis schließen">×</button></div><div id="maintenanceScreen" class="maintenanceScreen hidden" role="status"><div class="maintenanceCard"><div class="maintenanceMark">✦</div><span class="eyebrow">TILLBOT 3.0 · SYSTEMUPDATE</span><h1>Wir sind gleich zurück.</h1><p id="maintenanceText">TILLBOT wird gerade gewartet. Bitte später erneut versuchen.</p><div class="maintenanceProgress"><span></span></div><small>Deine Chats bleiben gespeichert.</small></div></div><div id="auth" class="auth authV3">
   <div class="authBackdrop" aria-hidden="true"><span></span><span></span><span></span></div>
   <section class="authbox authCard authRebuilt" aria-labelledby="authTitle">
     <div class="authBrand"><div class="brandIcon authIcon"><img src="./icons/tillbot.svg" onerror="this.onerror=null;this.src='./icons/tillbot-dark.svg'" alt=""></div><div><div class="logo">TILLBOT</div><span class="eyebrow">DEIN PERSÖNLICHER KI-ASSISTENT</span></div></div>
