@@ -221,7 +221,7 @@ async function send(){
   const streamController=new AbortController();
   streamTimeout=setTimeout(()=>streamController.abort(),90000);
   let answer="";
-  const useCore=!!token&&!photoData&&text.length<=2000;
+  const useCore=!photoData&&text.length<=20000;
   if(useCore){
    // CORE is the default text assistant. The authenticated workspace still stores the conversation below.
    let response;
