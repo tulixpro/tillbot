@@ -809,11 +809,18 @@ async function tillbotGuard(req,res,next){
   const until=existing.rows[0]?.blocked_until;
   if(until&&new Date(until)>new Date()) return res.status(429).json({error:"TILLBOT GUARD hat diese Nutzung wegen auffälliger Anfragehäufigkeit vorübergehend gesperrt.",guard:{blocked:true,until,system:"TILLBOT GUARD"}});
   const counter=await pool.query(`
-   INSERT INTO guard_abuse(abuse_key,strike_count,window_started_at,request_count,request_window_started_at,last_seen_at,reason)
-   VALUES($1,0,NOW(),1,NOW(),NOW(),'core_request')
+   INSERT INTO guard_abuse(abuse_key,strike_count,window_started_at,request_count,request_window_started_at,request_timestamps,last_seen_at,reason)
+   VALUES($1,0,NOW(),1,NOW(),ARRAY[NOW()]::timestamptz[],NOW(),'core_request')
    ON CONFLICT(abuse_key) DO UPDATE SET
-    request_count=CASE WHEN guard_abuse.request_window_started_at<NOW()-INTERVAL '60 seconds' THEN 1 ELSE guard_abuse.request_count+1 END,
-    request_window_started_at=CASE WHEN guard_abuse.request_window_started_at<NOW()-INTERVAL '60 seconds' THEN NOW() ELSE guard_abuse.request_window_started_at END,
+    request_timestamps=array_append(
+     ARRAY(SELECT ts FROM unnest(guard_abuse.request_timestamps) AS ts WHERE ts>NOW()-INTERVAL '60 seconds'),
+     NOW()
+    ),
+    request_count=cardinality(array_append(
+     ARRAY(SELECT ts FROM unnest(guard_abuse.request_timestamps) AS ts WHERE ts>NOW()-INTERVAL '60 seconds'),
+     NOW()
+    )),
+    request_window_started_at=NOW(),
     last_seen_at=NOW(),reason='core_request'
    RETURNING request_count
   `,[subject]);
