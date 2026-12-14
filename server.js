@@ -782,7 +782,7 @@ async function tillbotGuard(req,res,next){
   if(until&&new Date(until)>new Date()) return res.status(429).json({error:"TILLBOT GUARD hat diese Nutzung wegen wiederholter Spam-Anfragen vorübergehend gesperrt.",guard:{blocked:true,until,system:"TILLBOT GUARD"}});
   const result=await pool.query(`
    INSERT INTO guard_abuse(abuse_key,strike_count,window_started_at,last_seen_at,reason)
-   VALUES($1,1,NOW(),'NOW','core_request')
+   VALUES($1,1,NOW(),NOW(),'core_request')
    ON CONFLICT(abuse_key) DO UPDATE SET
     strike_count=CASE WHEN guard_abuse.window_started_at<NOW()-INTERVAL '5 minutes' THEN 1 ELSE guard_abuse.strike_count+1 END,
     window_started_at=CASE WHEN guard_abuse.window_started_at<NOW()-INTERVAL '5 minutes' THEN NOW() ELSE guard_abuse.window_started_at END,
