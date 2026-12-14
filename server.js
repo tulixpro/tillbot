@@ -541,7 +541,8 @@ app.get("/api/admin/security-audit", auth, admin, async (_req,res)=>{
   add("Wiederherstellungscode","pass","medium","Wiederherstellungscodes werden gehasht gespeichert und bei erfolgreichem Reset atomar ersetzt.");
   add("Browser-Sitzungsspeicher","warning","high","Das 7-Tage-JWT wird im Frontend in localStorage gespeichert. Bei einer XSS-Schwachstelle könnte es ausgelesen werden. Ziel: Secure/HttpOnly/SameSite-Cookie mit passendem CSRF-Schutz.");
   add("Content-Security-Policy für Frontend","warning","high","Helmet-CSP ist global deaktiviert; nur /api erhält eine restriktive CSP. Für die HTML-Oberfläche fehlt in diesem Express-Code eine CSP. Inline-Skripte/-Styles müssen vor einer strengen Policy berücksichtigt werden.");
-  add("PostgreSQL-Zertifikatsprüfung","warning","medium","database.js setzt in Produktion rejectUnauthorized:false. Die Verbindung nutzt TLS, prüft aber das Serverzertifikat nicht. Eine Aktivierung muss mit der tatsächlichen Render-PostgreSQL-Konfiguration getestet werden.");
+  const postgresCertVerified=process.env.NODE_ENV==="production"&&pool.options.ssl?.rejectUnauthorized===true;
+  add("PostgreSQL-Zertifikatsprüfung",postgresCertVerified?"pass":"warning","medium",postgresCertVerified?"TLS-Zertifikatsprüfung ist in Produktion aktiviert.":"Die PostgreSQL-TLS-Zertifikatsprüfung ist nicht explizit aktiviert.");
   add("Rate-Limits bei mehreren Instanzen","warning","medium","express-rate-limit verwendet ohne konfigurierten gemeinsamen Store einen Prozessspeicher. Neustarts und mehrere Instanzen teilen keine Zähler; für Skalierung einen gemeinsamen Store wie Valkey/Redis einrichten.");
   let dbOk=false;try{await pool.query("SELECT 1");dbOk=true}catch{}
   add("Datenbank erreichbar",dbOk?"pass":"fail","high",dbOk?"PostgreSQL beantwortet SELECT 1.":"PostgreSQL ist derzeit nicht erreichbar.");
