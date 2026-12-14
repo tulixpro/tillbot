@@ -349,8 +349,13 @@ async function loadGuardAdmin(){
   status.textContent=active?"● NOTFALLMODUS AKTIV":"● GUARD AKTIV · NORMALBETRIEB";
   status.className="maintenanceStatus "+(active?"isOn":"isOff");
   btn.dataset.enabled=String(active);btn.textContent=active?"Notfallmodus beenden":"Notfallmodus aktivieren";
-  summary.textContent=(g.activeBlocks||0)+" aktive Sperren · "+(g.events?.length||0)+" aktuelle GUARD-Einträge";
- }catch(e){status.textContent="GUARD-Status nicht verfügbar: "+e.message;btn.disabled=true}
+  summary.textContent=(g.activeBlocks||0)+" aktive Sperren · "+(g.warningCount30d||0)+" Verwarnungen in 30 Tagen · "+(g.events?.length||0)+" GUARD-Einträge";
+  if(g.warnings?.length){
+   const list=document.createElement("div");list.className="guardAdminEvents";
+   g.warnings.slice(0,8).forEach(w=>{const row=document.createElement("p");row.textContent="Verwarnung "+w.warningNumber+"/3 · "+w.displayLabel+" · "+w.subject+" · "+new Date(w.createdAt).toLocaleString("de-DE");list.append(row)});
+   summary.append(list);
+  }
+ }catch(e){status.textContent="GUARD-Status nicht verfügbar: "+e.message;btn.disabled=false}
 }
 $("guardEmergencyToggle")?.addEventListener("click",async()=>{
  const btn=$("guardEmergencyToggle"),msg=$("guardAdminMsg"),enabled=btn.dataset.enabled!=="true";
