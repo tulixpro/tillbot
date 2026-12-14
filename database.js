@@ -91,10 +91,14 @@ async function initDatabase() {
       abuse_key TEXT PRIMARY KEY,
       strike_count INTEGER NOT NULL DEFAULT 0,
       window_started_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      request_count INTEGER NOT NULL DEFAULT 0,
+      request_window_started_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
       blocked_until TIMESTAMPTZ,
       last_seen_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
       reason TEXT NOT NULL DEFAULT 'spam'
     );
+    ALTER TABLE guard_abuse ADD COLUMN IF NOT EXISTS request_count INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE guard_abuse ADD COLUMN IF NOT EXISTS request_window_started_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP;
     CREATE INDEX IF NOT EXISTS guard_abuse_blocked ON guard_abuse(blocked_until);
     CREATE TABLE IF NOT EXISTS system_error_logs (
       id BIGSERIAL PRIMARY KEY,
