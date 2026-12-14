@@ -2938,3 +2938,15 @@ html.tb-lite-mode .performanceModeBtn{border-color:#65c7a6!important;color:#b8f5
   #app.layout > main > header .tag { display: none; }
   #app.layout .composer #photoBtn, #app.layout .composer #voiceBtn { min-width: 42px; font-size: 12px; }
 }
+
+
+/* TILLBOT refreshed chat composer */
+#app.layout .composerArea{padding:14px 22px 20px!important;background:linear-gradient(180deg,rgba(8,18,31,0),rgba(8,18,31,.94) 24%)!important}
+#app.layout .composer{width:min(100%,980px)!important;margin:0 auto!important;padding:12px 14px!important;gap:10px!important;border:1px solid rgba(126,164,215,.24)!important;border-radius:22px!important;background:rgba(17,31,51,.96)!important;box-shadow:0 16px 42px rgba(0,0,0,.24)!important}
+#app.layout .composer #prompt{min-height:48px!important;padding:10px 12px!important;font-size:16px!important;line-height:1.55!important}
+#app.layout .composerTools{gap:9px!important;align-items:center!important}
+#app.layout .composerTools #photoBtn{width:42px!important;height:42px!important;border-radius:14px!important;border:1px solid rgba(150,180,220,.2)!important;background:rgba(120,155,205,.1)!important}
+#app.layout .composerTools #send{width:46px!important;height:46px!important;border-radius:15px!important;box-shadow:0 6px 18px rgba(44,119,235,.25)!important}
+.authSecurityNotice{margin:14px 0;padding:14px 16px;border:1px solid rgba(230,177,88,.35);border-radius:14px;background:rgba(126,82,20,.13);color:#f3dfbd;text-align:left}
+.authSecurityNotice p{margin:7px 0 0;font-size:12px;line-height:1.55}
+@media(max-width:820px){#app.layout .composerArea{padding:8px 10px max(12px,env(safe-area-inset-bottom))!important}#app.layout .composer{border-radius:18px!important;padding:9px!important}}
