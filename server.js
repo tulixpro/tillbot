@@ -623,6 +623,12 @@ app.get("/api/admin/ai-status",auth,admin,async(_req,res)=>{
   note:"Konfigurationsstatus; keine Live-Anfrage an den KI-Anbieter."
  });
 });
+app.get("/api/admin/guard", auth, admin, async (_req,res)=>{
+ try{
+  const {rows}=await pool.query("SELECT abuse_key,strike_count,window_started_at,blocked_until,last_seen_at,reason FROM guard_abuse WHERE blocked_until>NOW() OR last_seen_at>NOW()-INTERVAL '24 hours' ORDER BY blocked_until DESC NULLS LAST,last_seen_at DESC LIMIT 100");
+  res.set("Cache-Control","no-store").json({activeBlocks:rows.filter(r=>r.blocked_until&&new Date(r.blocked_until)>new Date()).length,events:rows.map(r=>({subject:r.abuse_key.startsWith("user:")?"Konto":r.abuse_key.startsWith("ip:")?"Netzwerk":"Gast",strikes:r.strike_count,blockedUntil:r.blocked_until,reason:r.reason,lastSeen:r.last_seen_at}))});
+ }catch{res.status(503).json({error:"GUARD-Übersicht momentan nicht verfügbar."})}
+});
 app.get("/api/admin/metrics", auth, admin, async (_req, res) => {
   const mem = process.memoryUsage();
   const dbInfo = Number((await pool.query("SELECT pg_database_size(current_database()) size")).rows[0].size); const [ur,cr]=await Promise.all([pool.query("SELECT COUNT(*) n FROM users"),pool.query("SELECT COUNT(*) n FROM chats")]);
@@ -768,7 +774,29 @@ app.post("/api/core/game/package", auth, rateLimit({ windowMs: 10 * 60_000, limi
   await archive.finalize();
 });
 
-app.post("/api/core/chat", optionalAuth, coreAccountLimit, rateLimit({ windowMs: 60_000, limit: 8, standardHeaders: true, legacyHeaders: false, message: { error: "CORE ist gerade stark ausgelastet. Bitte eine Minute warten." } }), async (_req, res, next) => { try { const m = await getMaintenance(); if (m.enabled) return res.status(503).json({ error: m.message }); next(); } catch { return res.status(503).json({ error: "Wartungsstatus konnte nicht geprüft werden." }); } }, async (req, res) => {
+async function tillbotGuard(req,res,next){
+ try{
+  const subject=req.user?"user:"+String(req.user.id):"ip:"+ipKeyGenerator(req.ip);
+  const existing=await pool.query("SELECT blocked_until FROM guard_abuse WHERE abuse_key=$1",[subject]);
+  const until=existing.rows[0]?.blocked_until;
+  if(until&&new Date(until)>new Date()) return res.status(429).json({error:"TILLBOT GUARD hat diese Nutzung wegen wiederholter Spam-Anfragen vorübergehend gesperrt.",guard:{blocked:true,until,system:"TILLBOT GUARD"}});
+  const result=await pool.query(`
+   INSERT INTO guard_abuse(abuse_key,strike_count,window_started_at,last_seen_at,reason)
+   VALUES($1,1,NOW(),'NOW','core_request')
+   ON CONFLICT(abuse_key) DO UPDATE SET
+    strike_count=CASE WHEN guard_abuse.window_started_at<NOW()-INTERVAL '5 minutes' THEN 1 ELSE guard_abuse.strike_count+1 END,
+    window_started_at=CASE WHEN guard_abuse.window_started_at<NOW()-INTERVAL '5 minutes' THEN NOW() ELSE guard_abuse.window_started_at END,
+    last_seen_at=NOW(),reason='core_request'
+   RETURNING strike_count
+  `,[subject]);
+  if(Number(result.rows[0].strike_count)>=12){
+   const blocked=await pool.query("UPDATE guard_abuse SET blocked_until=NOW()+INTERVAL '24 hours',reason='repeated_spam' WHERE abuse_key=$1 RETURNING blocked_until",[subject]);
+   return res.status(429).json({error:"TILLBOT GUARD hat wiederholte Spam-Nutzung erkannt. Die KI-Nutzung ist für 24 Stunden pausiert.",guard:{blocked:true,until:blocked.rows[0].blocked_until,system:"TILLBOT GUARD"}});
+  }
+  next();
+ }catch(error){console.error("TILLBOT GUARD check failed:",error.code||"database_error");return res.status(503).json({error:"TILLBOT GUARD kann die Anfrage gerade nicht prüfen. Bitte später erneut versuchen."})}
+}
+app.post("/api/core/chat", optionalAuth, tillbotGuard, coreAccountLimit, rateLimit({ windowMs: 60_000, limit: 8, standardHeaders: true, legacyHeaders: false, message: { error: "CORE ist gerade stark ausgelastet. Bitte eine Minute warten." } }), async (_req, res, next) => { try { const m = await getMaintenance(); if (m.enabled) return res.status(503).json({ error: m.message }); next(); } catch { return res.status(503).json({ error: "Wartungsstatus konnte nicht geprüft werden." }); } }, async (req, res) => {
   if (!(await featureEnabled("core"))) return res.status(503).json({ error: "TILLBOT CORE wurde vom Studio-Administrator ausgeschaltet." });
   if (req.user && req.user.role !== "admin") { const quota = await checkDailyQuota(req.user.id); if (quota.blocked) return res.status(429).json({ error: "Dein tägliches KI-Limit ist erreicht.", quota: { blocked: true, until: quota.until, remaining: 0 } }); req.coreQuota = quota; }
   const message = String(req.body?.message || "").trim();
