@@ -179,7 +179,7 @@ async function admin(req, res, next) {
     // Record administrative changes with field names only; never persist request values or secrets.
     if(req.method!=="GET"&&req.method!=="HEAD"){
       const changedFields=Object.keys(req.body||{});
-      const target=req.params?.id?path.replace(String(req.params.id),":id"):path;
+      const target=req.params?.id?path:(req.body?.userId?path+" target user:"+String(req.body.userId).slice(0,20):path);
       res.on("finish",()=>recordSecurityEvent({
         actorId:req.user.id,actorLabel:req.user.username,eventType:"admin.change",
         action:req.method+" "+path,target,changedFields,
@@ -294,6 +294,7 @@ app.post("/api/admin/bootstrap", auth, rateLimit({ windowMs: 15 * 60_000, limit:
     return res.status(403).json({ error: "Setup-Code oder Admin-Benutzer falsch" });
   }
   await pool.query("UPDATE users SET role='admin' WHERE id=$1", [req.user.id]);
+  recordSecurityEvent({actorId:req.user.id,actorLabel:req.user.username,eventType:"admin.role_granted",action:"Erste Adminrolle aktiviert",target:"account:"+req.user.id,changedFields:["role"],outcome:"success",statusCode:200});
   res.json({ ok: true, message: "Admin aktiviert. Bitte neu anmelden." });
 });
 
