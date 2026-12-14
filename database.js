@@ -87,6 +87,15 @@ async function initDatabase() {
       ('memory',TRUE,'Persönliche Erinnerungen'),
       ('public_api',FALSE,'Externe API – Schlüsselverwaltung erforderlich')
     ON CONFLICT(key) DO NOTHING;
+    CREATE TABLE IF NOT EXISTS guard_abuse (
+      abuse_key TEXT PRIMARY KEY,
+      strike_count INTEGER NOT NULL DEFAULT 0,
+      window_started_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      blocked_until TIMESTAMPTZ,
+      last_seen_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      reason TEXT NOT NULL DEFAULT 'spam'
+    );
+    CREATE INDEX IF NOT EXISTS guard_abuse_blocked ON guard_abuse(blocked_until);
     CREATE TABLE IF NOT EXISTS system_error_logs (
       id BIGSERIAL PRIMARY KEY,
       level TEXT NOT NULL DEFAULT 'error',
