@@ -1261,3 +1261,13 @@ html,body{
 .composerTools #autoSpeakBtn.autoSpeakIconBtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .composerTools #autoSpeakBtn.autoSpeakIconBtn[aria-pressed="true"]{background:#eaf1ff;border-color:#b9cdf5;color:#245fc9}
 .composerTools #autoSpeakBtn.autoSpeakIconBtn:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+
+
+/* Startup security status: responsive, readable, and reduced-motion friendly. */
+.tb-start-security{display:flex;align-items:center;gap:11px;width:min(330px,calc(100vw - 48px));margin-top:22px;padding:12px 15px;border:1px solid rgba(86,139,207,.18);border-radius:14px;background:rgba(255,255,255,.62);box-shadow:0 8px 26px rgba(49,91,150,.07);text-align:left;backdrop-filter:blur(14px)}
+.tb-start-security-mark{display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;border-radius:9px;background:#e4f8ef;color:#18875c;font-size:15px;font-weight:900}
+.tb-start-security strong,.tb-start-security small{display:block}
+.tb-start-security strong{color:#28456b;font-size:11px;font-weight:800;letter-spacing:.01em}
+.tb-start-security small{margin-top:3px;color:#7789a2;font-size:9px;line-height:1.45}
+@media(max-width:480px){.tb-start-security{width:min(310px,calc(100vw - 40px));padding:11px 12px}.tb-start-security strong{font-size:10px}.tb-start-security small{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.tb-start-security{backdrop-filter:none}}
