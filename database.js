@@ -87,6 +87,17 @@ async function initDatabase() {
       ('memory',TRUE,'Persönliche Erinnerungen'),
       ('public_api',FALSE,'Externe API – Schlüsselverwaltung erforderlich')
     ON CONFLICT(key) DO NOTHING;
+    CREATE TABLE IF NOT EXISTS guard_warnings (
+      id BIGSERIAL PRIMARY KEY,
+      subject_key TEXT NOT NULL,
+      user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+      display_label TEXT NOT NULL DEFAULT 'Gast',
+      warning_number INTEGER NOT NULL,
+      reason TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS guard_warnings_subject_recent ON guard_warnings(subject_key,created_at DESC);
+    CREATE INDEX IF NOT EXISTS guard_warnings_recent ON guard_warnings(created_at DESC);
     CREATE TABLE IF NOT EXISTS guard_abuse (
       abuse_key TEXT PRIMARY KEY,
       strike_count INTEGER NOT NULL DEFAULT 0,
