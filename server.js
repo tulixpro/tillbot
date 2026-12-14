@@ -242,7 +242,7 @@ app.get("/api/notifications", async (_req,res)=>{
 // Public, privacy-safe operational notices; never expose logs or user data.
 const recoveryHash=value=>crypto.createHash("sha256").update(String(value||"")).digest("hex");
 const makeRecoveryCode=()=>crypto.randomBytes(24).toString("hex");
-app.post("/api/register",async(req,res)=>{
+app.post("/api/register",rateLimit({windowMs:60*60_000,limit:5,standardHeaders:true,legacyHeaders:false,message:{error:"Zu viele Registrierungsversuche. Bitte später erneut versuchen."}}),async(req,res)=>{
  if(isBotTrapFilled(req)||!consumeAuthChallenge(req))return res.status(400).json({error:"Sicherheitsprüfung fehlgeschlagen. Bitte lade die Anmeldung neu und versuche es erneut."});
  const username=normalizeUsername(req.body.username),password=String(req.body.password||"");
  if(!/^[a-z0-9_]{3,20}$/.test(username))return res.status(400).json({error:"Username: 3–20 Zeichen (a-z, 0-9, _)"});if(password.length<10||password.length>128)return res.status(400).json({error:"Passwort muss 10–128 Zeichen haben"});
@@ -268,11 +268,13 @@ app.post("/api/auth/recovery-code",auth,rateLimit({windowMs:60*60_000,limit:3,st
  await pool.query("UPDATE users SET recovery_code_hash=$1 WHERE id=$2",[recoveryHash(recoveryCode),req.user.id]);
  res.set("Cache-Control","no-store").json({ok:true,recoveryCode,message:"Neuer Wiederherstellungscode erstellt. Der vorherige Code ist jetzt ungültig."});
 });
-app.post("/api/login", async (req, res) => {
+app.post("/api/login", rateLimit({windowMs:15*60_000,limit:10,skipSuccessfulRequests:true,standardHeaders:true,legacyHeaders:false,message:{error:"Zu viele fehlgeschlagene Anmeldeversuche. Bitte 15 Minuten warten."}}), async (req, res) => {
   if (isBotTrapFilled(req) || !consumeAuthChallenge(req)) return res.status(400).json({ error: "Sicherheitsprüfung fehlgeschlagen. Bitte lade die Anmeldung neu und versuche es erneut." });
   try {
-    const identity=String(req.body.username||"").trim().toLowerCase(); const { rows } = await pool.query("SELECT * FROM users WHERE username = $1 LIMIT 1", [normalizeUsername(identity)]); const user = rows[0];
-    if (!user || !(await bcrypt.compare(String(req.body.password || ""), user.password_hash))) {
+    const identity=String(req.body.username||"").trim().toLowerCase(),password=String(req.body.password||"");
+    if(!/^[a-z0-9_]{3,20}$/.test(identity)||password.length<1||password.length>128)return res.status(401).json({error:"Benutzername oder Passwort ist nicht korrekt. Prüfe deine Eingabe und versuche es erneut."});
+    const { rows } = await pool.query("SELECT * FROM users WHERE username = $1 LIMIT 1", [normalizeUsername(identity)]); const user = rows[0];
+    if (!user || !(await bcrypt.compare(password, user.password_hash))) {
       pool.query("INSERT INTO system_error_logs(level,source,message) VALUES($1,$2,$3)",["warning","auth/login","Anmeldeversuch abgelehnt: Zugangsdaten stimmen nicht überein."]).catch(()=>{});recordSecurityEvent({actorId:user?.id||null,actorLabel:user?.username||"Unbekannt",eventType:"auth.login_failed",action:"Anmeldung fehlgeschlagen",target:"login",outcome:"denied",statusCode:401,details:{reason:"invalid_credentials"}});
       return res.status(401).json({ error: "Benutzername oder Passwort ist nicht korrekt. Prüfe deine Eingabe und versuche es erneut." });
     }
@@ -533,6 +535,9 @@ app.get("/api/admin/security-audit", auth, admin, async (_req,res)=>{
   try{frontendHttps=new URL(process.env.FRONTEND_ORIGIN||"https://tulixpro.github.io").protocol==="https:"}catch{}
   add("HTTPS-Frontend-Origin",frontendHttps?"pass":"fail","high",frontendHttps?"Die konfigurierte Frontend-Origin verwendet HTTPS.":"FRONTEND_ORIGIN fehlt in einem gültigen HTTPS-Format.");
   add("Passwort-Hashing", "pass","high","Registrierung und Passwort-Reset verwenden bcrypt mit Kostenfaktor 12.");
+  add("Login-Brute-Force-Schutz","pass","high","Bis zu 10 fehlgeschlagene Anmeldungen pro IP in 15 Minuten; erfolgreiche Logins werden nicht mitgezählt.")
+  add("Registrierungs-Spamschutz","pass","medium","Maximal 5 Registrierungsversuche pro IP und Stunde zusätzlich zur Bot-Prüfung.");
+  add("Login-Eingabelimit","pass","medium","Benutzernamen und Passwortlängen werden vor der Datenbank- und bcrypt-Prüfung begrenzt.");
   add("Wiederherstellungscode","pass","medium","Wiederherstellungscodes werden gehasht gespeichert und bei erfolgreichem Reset atomar ersetzt.");
   add("Browser-Sitzungsspeicher","warning","high","Das 7-Tage-JWT wird im Frontend in localStorage gespeichert. Bei einer XSS-Schwachstelle könnte es ausgelesen werden. Ziel: Secure/HttpOnly/SameSite-Cookie mit passendem CSRF-Schutz.");
   add("Content-Security-Policy für Frontend","warning","high","Helmet-CSP ist global deaktiviert; nur /api erhält eine restriktive CSP. Für die HTML-Oberfläche fehlt in diesem Express-Code eine CSP. Inline-Skripte/-Styles müssen vor einer strengen Policy berücksichtigt werden.");
