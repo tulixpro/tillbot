@@ -126,6 +126,21 @@ async function initDatabase() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     CREATE INDEX IF NOT EXISTS admin_activity_recent ON admin_activity_log(created_at DESC);
+    CREATE TABLE IF NOT EXISTS security_audit_logs (
+      id BIGSERIAL PRIMARY KEY,
+      actor_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+      actor_label TEXT NOT NULL DEFAULT 'System',
+      event_type TEXT NOT NULL,
+      action TEXT NOT NULL,
+      target TEXT NOT NULL DEFAULT '',
+      changed_fields TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+      outcome TEXT NOT NULL DEFAULT 'recorded',
+      status_code INTEGER,
+      details JSONB NOT NULL DEFAULT '{}'::JSONB,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS security_audit_recent ON security_audit_logs(created_at DESC);
+    CREATE INDEX IF NOT EXISTS security_audit_type_recent ON security_audit_logs(event_type,created_at DESC);
     CREATE TABLE IF NOT EXISTS daily_usage_stats (
       user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       usage_date DATE NOT NULL,
