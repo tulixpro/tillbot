@@ -52,6 +52,15 @@ app.use((req, res, next) => {
 
 app.use("/api", (req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
 app.use("/api", rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: true, legacyHeaders: false }));
+// Keep the HTTP server available while PostgreSQL is temporarily unavailable.
+// Public health endpoints remain reachable; database-dependent APIs return 503.
+let databaseReady = false;
+app.use("/api", (req, res, next) => {
+  if (req.path === "/status" || req.path === "/auth/status" || req.path === "/auth/challenge") return next();
+  if (!databaseReady) return res.status(503).json({ error: "Datenbank momentan nicht erreichbar. Bitte später erneut versuchen.", databaseReady: false });
+  next();
+});
+
 const loginLimit = rateLimit({ windowMs: 15 * 60_000, limit: 10, skipSuccessfulRequests: true, standardHeaders: true, legacyHeaders: false, message: { error: "Zu viele fehlgeschlagene Anmeldeversuche. Bitte 15 Minuten warten." } });
 const registerLimit = rateLimit({ windowMs: 60 * 60_000, limit: 5, standardHeaders: true, legacyHeaders: false, message: { error: "Zu viele Registrierungen von diesem Netzwerk. Bitte später erneut versuchen." } });
 app.use("/api/login", loginLimit);
@@ -897,5 +906,17 @@ app.use((error, _req, res, _next) => {
 });
 
 const PORT = Number(process.env.PORT) || 3000;
-initDatabase().then(() => { const server = app.listen(PORT, "0.0.0.0", () => console.log(`TILLBOT bereit auf 0.0.0.0:${PORT}`));
-server.on("error", error => { console.error("Port/Server error:", error); process.exit(1); }); }).catch(error => { console.error("PostgreSQL Init fehlgeschlagen:", error); process.exit(1); });
+const server = app.listen(PORT, "0.0.0.0", () => console.log(`TILLBOT HTTP-Server bereit auf 0.0.0.0:${PORT}`));
+server.on("error", error => { console.error("Port/Server error:", error); process.exit(1); });
+async function connectDatabaseWithRetry() {
+  try {
+    await initDatabase();
+    databaseReady = true;
+    console.log("PostgreSQL bereit; datenbankabhängige APIs freigegeben.");
+  } catch (error) {
+    databaseReady = false;
+    console.error("PostgreSQL Init fehlgeschlagen; HTTP-Server bleibt für Status und Frontend verfügbar:", error.code || error.message);
+    setTimeout(connectDatabaseWithRetry, 30_000).unref();
+  }
+}
+connectDatabaseWithRetry();
