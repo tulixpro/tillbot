@@ -87,7 +87,7 @@ async function checkAuthStatus(){
   msg.textContent="TILLBOT-Server nicht erreichbar. Bitte später erneut versuchen.";
  }
 }
-checkAuthStatus();
+const guestStartButton=document.getElementById("guestStartBtn");guestStartButton?.addEventListener("click",()=>{localStorage.setItem("tb-guest-mode","1");localStorage.removeItem("tb-token");token=null;user=null;start()});checkAuthStatus();
 window.tillbotAuthSubmit=async()=>{
  const b=$("authSubmit"),username=$("username").value.trim().toLowerCase(),password=$("password").value;
  if(registerMode&&!/^[a-z0-9_]{3,20}$/.test(username)){ $("authMsg").textContent="Benutzername: 3–20 Zeichen (a–z, 0–9, _).";$("username").focus();return; } if(!registerMode&&(!username||username.length>254)){ $("authMsg").textContent="Bitte gib deinen Benutzernamen ein.";$("username").focus();return; }
@@ -136,7 +136,34 @@ $("generateRecoveryCode")?.addEventListener("click",async()=>{const button=$("ge
 const passwordToggle=$("togglePassword");passwordToggle.onclick=()=>{const visible=$("password").type==="text";$("password").type=visible?"password":"text";passwordToggle.textContent=visible?"Anzeigen":"Verbergen";passwordToggle.setAttribute("aria-pressed",String(!visible));passwordToggle.setAttribute("aria-label",visible?"Passwort anzeigen":"Passwort verbergen")};
 async function loadSystemNotice(){try{const n=await fetch(API+"/api/notifications",{cache:"no-store"}).then(r=>r.json());const el=$("systemNotice"),txt=$("systemNoticeText");const text=[n.announcement,n.notice].filter(Boolean).join(" · ");if(text){txt.textContent=text;el.className="systemNotice "+(n.level==="critical"?"critical":"warning");el.dataset.notice=text;if(localStorage.getItem("tb-dismissed-notice")===text)el.classList.add("hidden")}else{txt.textContent="";el.className="systemNotice hidden";el.dataset.notice=""}}catch{}}$("dismissNotice").onclick=()=>{localStorage.setItem("tb-dismissed-notice",$("systemNotice").dataset.notice||"");$("systemNotice").classList.add("hidden")};
 async function checkMaintenance(){try{const m=await fetch(API+"/api/maintenance").then(r=>r.json());$("maintenanceText").textContent=m.message||"TILLBOT wird gerade gewartet.";const isAdmin=user&&user.role==="admin";$("maintenanceScreen").classList.toggle("hidden",!m.enabled||isAdmin);document.body.classList.toggle("maintenanceActive",m.enabled&&!isAdmin);return m}catch{return {enabled:false}}}
-async function start(){if(!token){user=null;$("auth").classList.remove("hidden");$("app").classList.add("hidden");return}let d;try{d=await api("/api/me")}catch(e){if(e.status===401){token=null;localStorage.removeItem("tb-token");user=null;return start()}$("auth").classList.remove("hidden");$("app").classList.add("hidden");$("authMsg").textContent=e.status===401?"Session abgelaufen. Bitte erneut anmelden.":"Serververbindung fehlgeschlagen: "+e.message+" · Seite nach Wiederherstellung neu laden.";await checkMaintenance();return}if(d.user?.role!=="admin"){localStorage.removeItem("tb-token");token=null;user=null;return start()}user=d.user;window.currentUserId=user.id;$("logout").textContent="Abmelden";$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("who").textContent="@"+user.username;$("sideUser").textContent=user.username;const isAdmin=user.role==="admin";$("admin").classList.toggle("hidden",!isAdmin);$("admin").setAttribute("aria-hidden",String(!isAdmin));$("admin").tabIndex=isAdmin?0:-1;$("studioShortcut").classList.toggle("hidden",!isAdmin);$("studioShortcut").setAttribute("aria-hidden",String(!isAdmin));$("studioShortcut").tabIndex=isAdmin?0:-1;document.querySelector('[data-menu-action="admin"]')?.classList.toggle("hidden",!isAdmin);document.querySelector('[data-menu-action="admin"]')?.setAttribute("aria-hidden",String(user.role!=="admin"));document.querySelector('[data-menu-action="admin"]')?.setAttribute("tabindex",user.role==="admin"?"0":"-1");await checkMaintenance();await loadSystemNotice();try{await loadChats()}catch(e){$("history").textContent="Chats konnten nicht geladen werden: "+e.message}await loadQuota();await Promise.all([loadPreferences(),loadMemories(),loadWorkspaces(),loadFeatureAvailability()])}
+async function start(){
+ if(!token){
+  user=null;
+  if(localStorage.getItem("tb-guest-mode")==="1"){
+   $("auth").classList.add("hidden");$("app").classList.remove("hidden");
+   $("who").textContent="Gastmodus";$("sideUser").textContent="Nur auf diesem Gerät";
+   $("logout").textContent="Gastmodus beenden";
+   $("admin").classList.add("hidden");$("studioShortcut").classList.add("hidden");
+   document.querySelector('[data-menu-action="admin"]')?.classList.add("hidden");
+   await checkMaintenance();await loadSystemNotice();await loadChats();await loadQuota();return;
+  }
+  $("auth").classList.remove("hidden");$("app").classList.add("hidden");return;
+ }
+ let d;try{d=await api("/api/me")}catch(e){if(e.status===401){token=null;localStorage.removeItem("tb-token");user=null;return start()}$("auth").classList.remove("hidden");$("app").classList.add("hidden");$("authMsg").textContent="Serververbindung fehlgeschlagen: "+e.message+" · Seite nach Wiederherstellung neu laden.";await checkMaintenance();return}
+ user=d.user;window.currentUserId=user.id;
+ $("logout").textContent="Abmelden";$("auth").classList.add("hidden");$("app").classList.remove("hidden");
+ $("who").textContent="@"+user.username;$("sideUser").textContent=user.username;
+ const isAdmin=user.role==="admin";
+ $("admin").classList.toggle("hidden",!isAdmin);$("admin").setAttribute("aria-hidden",String(!isAdmin));$("admin").tabIndex=isAdmin?0:-1;
+ $("studioShortcut").classList.toggle("hidden",!isAdmin);$("studioShortcut").setAttribute("aria-hidden",String(!isAdmin));$("studioShortcut").tabIndex=isAdmin?0:-1;
+ document.querySelector('[data-menu-action="admin"]')?.classList.toggle("hidden",!isAdmin);
+ document.querySelector('[data-menu-action="admin"]')?.setAttribute("aria-hidden",String(!isAdmin));
+ document.querySelector('[data-menu-action="admin"]')?.setAttribute("tabindex",isAdmin?"0":"-1");
+ await checkMaintenance();await loadSystemNotice();
+ try{await loadChats()}catch(e){$("history").textContent="Chats konnten nicht geladen werden: "+e.message}
+ await loadQuota();
+ await Promise.all([loadPreferences(),loadMemories(),loadWorkspaces(),loadFeatureAvailability()]);
+}
 const GUEST_CHAT_KEY="tb-local-chats-v1";
 function readGuestChats(){try{const rows=JSON.parse(localStorage.getItem(GUEST_CHAT_KEY)||"[]");return Array.isArray(rows)?rows.filter(c=>c&&typeof c.id==="string"&&Array.isArray(c.history)).slice(0,40):[]}catch{return []}}
 function writeGuestChats(rows){const safe=rows.slice(0,20).map(c=>({id:String(c.id),title:String(c.title||"Neuer Chat").slice(0,100),history:(Array.isArray(c.history)?c.history:[]).slice(-30).map(m=>({role:m.role==="assistant"?"assistant":"user",content:String(m.content||"").slice(0,4000)}))}));localStorage.setItem(GUEST_CHAT_KEY,JSON.stringify(safe));chats=safe;}
@@ -233,7 +260,7 @@ $("send").onclick=send;
 let enterToSend=localStorage.getItem("tb-enter-send")!=="false";
 $("prompt").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&enterToSend){e.preventDefault();send()}};
 const promptBox=$("prompt");promptBox.addEventListener("input",()=>{promptBox.style.height="auto";promptBox.style.height=Math.min(promptBox.scrollHeight,180)+"px"});$("clearPrompt")?.addEventListener("click",()=>{promptBox.value="";promptBox.style.height="auto";promptBox.focus()});
-$("newChat").onclick=()=>{activeId=null;localStorage.removeItem("tb-active-chat-id");history=[];renderChatList();render();$("prompt").focus();$("sidebar").classList.remove("open")};$("logout").onclick=()=>{if(!token){authMode(false);$("tabRegister").classList.add("hidden");$("auth").classList.remove("hidden");$("app").classList.add("hidden");$("authMsg").textContent="Admin-Anmeldung: Nur freigegebene Admin-Konten können sich anmelden.";return}localStorage.removeItem("tb-token");token=null;user=null;start()};
+$("newChat").onclick=()=>{activeId=null;localStorage.removeItem("tb-active-chat-id");history=[];renderChatList();render();$("prompt").focus();$("sidebar").classList.remove("open")};$("logout").onclick=()=>{if(!token){localStorage.removeItem("tb-guest-mode");activeId=null;history=[];authMode(false);$("auth").classList.remove("hidden");$("app").classList.add("hidden");return}localStorage.removeItem("tb-token");token=null;user=null;start()};
 const sidebar=$("sidebar"),menuButton=$("menu");
 const sidebarScrim=document.createElement("button");sidebarScrim.type="button";sidebarScrim.className="sidebarScrim";sidebarScrim.setAttribute("aria-label","Menü schließen");sidebarScrim.tabIndex=-1;sidebar.after(sidebarScrim);
 function closeSidebar(){sidebar.classList.remove("open");menuButton?.setAttribute("aria-expanded","false")}
