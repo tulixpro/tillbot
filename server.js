@@ -55,10 +55,21 @@ app.use("/api", rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: true, 
 // Keep the HTTP server available while PostgreSQL is temporarily unavailable.
 // Public health endpoints remain reachable; database-dependent APIs return 503.
 let databaseReady = false;
+let guardEmergencyMode = false;
+let guardEmergencyMessage = "STOPP – TILLBOT GUARD hat eingegriffen. Verdächtige Aktivität wurde erkannt. TILLBOT ist vorübergehend im Notfallmodus.";
 app.use("/api", (req, res, next) => {
   if (req.path === "/status" || req.path === "/auth/status" || req.path === "/auth/challenge") return next();
   if (!databaseReady) return res.status(503).json({ error: "Datenbank momentan nicht erreichbar. Bitte später erneut versuchen.", databaseReady: false });
   next();
+});
+// Global GUARD circuit breaker: keep health, notices, login and admin recovery reachable.
+app.use("/api", (req,res,next) => {
+  const safePaths = new Set(["/status","/auth/status","/auth/challenge","/notifications","/maintenance","/login","/auth/reset-password","/admin/guard","/admin/guard/emergency"]);
+  if (!guardEmergencyMode || safePaths.has(req.path)) return next();
+  return res.status(503).set("Retry-After","60").json({
+    error: guardEmergencyMessage,
+    guard:{ emergency:true, system:"TILLBOT GUARD", action:"service_lockdown" }
+  });
 });
 
 const loginLimit = rateLimit({ windowMs: 15 * 60_000, limit: 10, skipSuccessfulRequests: true, standardHeaders: true, legacyHeaders: false, message: { error: "Zu viele fehlgeschlagene Anmeldeversuche. Bitte 15 Minuten warten." } });
@@ -169,7 +180,7 @@ app.use((req,res,next)=>{
   express.static(__dirname,{index:false,dotfiles:"deny",fallthrough:true,maxAge:0})(req,res,next);
 });
 app.get("/", (_req, res) => res.sendFile(path.join(__dirname,"index.html")));
-app.get("/api/status", (_req, res) => res.json({ online: true, name: "TILLBOT" }));
+app.get("/api/status", (_req, res) => res.json({ online: !guardEmergencyMode, name: "TILLBOT", guardEmergencyMode, notice: guardEmergencyMode ? guardEmergencyMessage : null }));
 
 app.put("/api/admin/announcement", auth, admin, async (req,res)=>{
  const message=String(req.body.message||"").trim().slice(0,500);
@@ -401,8 +412,13 @@ app.get("/api/support/tickets",auth,async(req,res)=>{
 });
 app.patch("/api/admin/tickets/:id",auth,admin,async(req,res)=>{const status=["open","in_progress","closed"].includes(req.body.status)?req.body.status:null,reply=typeof req.body.reply==="string"?req.body.reply.trim().slice(0,4000):null;if(!status&&reply===null)return res.status(400).json({error:"Status oder Antwort angeben"});const {rows}=await pool.query("UPDATE support_tickets SET status=COALESCE($1,status),admin_reply=COALESCE($2,admin_reply),updated_at=CURRENT_TIMESTAMP WHERE id=$3 RETURNING id,status,admin_reply,updated_at",[status,reply,Number(req.params.id)]);if(!rows[0])return res.status(404).json({error:"Ticket nicht gefunden"});res.json({ticket:rows[0]})});
 async function getMaintenance(){
- const {rows}=await pool.query("SELECT key,value FROM app_settings WHERE key IN ('maintenance_enabled','maintenance_message')");
+ const {rows}=await pool.query("SELECT key,value FROM app_settings WHERE key IN ('maintenance_enabled','maintenance_message','guard_emergency_mode','guard_emergency_message')");
  const settings=Object.fromEntries(rows.map(r=>[r.key,r.value]));
+ if(settings.guard_emergency_mode==="true"){
+  guardEmergencyMode=true;
+  guardEmergencyMessage=String(settings.guard_emergency_message||guardEmergencyMessage).slice(0,300);
+  return {enabled:true,message:guardEmergencyMessage,mode:"guard_emergency",securityCheck:false};
+ }
  const berlinParts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Berlin",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
  const berlinHour=Number(berlinParts.find(p=>p.type==="hour")?.value||0),berlinMinute=Number(berlinParts.find(p=>p.type==="minute")?.value||0);
  const securityWindow=berlinHour===0&&berlinMinute<10;
@@ -625,9 +641,20 @@ app.get("/api/admin/ai-status",auth,admin,async(_req,res)=>{
 });
 app.get("/api/admin/guard", auth, admin, async (_req,res)=>{
  try{
-  const {rows}=await pool.query("SELECT abuse_key,strike_count,window_started_at,blocked_until,last_seen_at,reason FROM guard_abuse WHERE blocked_until>NOW() OR last_seen_at>NOW()-INTERVAL '24 hours' ORDER BY blocked_until DESC NULLS LAST,last_seen_at DESC LIMIT 100");
-  res.set("Cache-Control","no-store").json({activeBlocks:rows.filter(r=>r.blocked_until&&new Date(r.blocked_until)>new Date()).length,events:rows.map(r=>({subject:r.abuse_key.startsWith("user:")?"Konto":r.abuse_key.startsWith("ip:")?"Netzwerk":"Gast",strikes:r.strike_count,blockedUntil:r.blocked_until,reason:r.reason,lastSeen:r.last_seen_at}))});
+  const {rows}=await pool.query("SELECT abuse_key,strike_count,request_count,window_started_at,request_window_started_at,blocked_until,last_seen_at,reason FROM guard_abuse WHERE blocked_until>NOW() OR last_seen_at>NOW()-INTERVAL '24 hours' ORDER BY blocked_until DESC NULLS LAST,last_seen_at DESC LIMIT 100");
+  res.set("Cache-Control","no-store").json({emergencyMode:guardEmergencyMode,activeBlocks:rows.filter(r=>r.blocked_until&&new Date(r.blocked_until)>new Date()).length,events:rows.map(r=>({subject:r.abuse_key.startsWith("user:")?"Konto":r.abuse_key.startsWith("ip:")?"Netzwerk":"Gast",strikes:r.strike_count,requestsLastMinute:r.request_count,blockedUntil:r.blocked_until,reason:r.reason,lastSeen:r.last_seen_at}))});
  }catch{res.status(503).json({error:"GUARD-Übersicht momentan nicht verfügbar."})}
+});
+app.put("/api/admin/guard/emergency",auth,admin,async(req,res)=>{
+ const enabled=!!req.body.enabled;
+ const message=typeof req.body.message==="string"&&req.body.message.trim().length>=5?req.body.message.trim().slice(0,300):"STOPP – TILLBOT GUARD hat eingegriffen. Verdächtige Aktivität wurde erkannt. TILLBOT ist vorübergehend im Notfallmodus.";
+ try{
+  await pool.query("INSERT INTO app_settings(key,value) VALUES('guard_emergency_mode',$1) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[String(enabled)]);
+  await pool.query("INSERT INTO app_settings(key,value) VALUES('guard_emergency_message',$1) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[message]);
+  guardEmergencyMode=enabled;guardEmergencyMessage=message;
+  if(enabled)await pool.query("INSERT INTO studio_announcements(title,message,category,level,published) VALUES($1,$2,'security','critical',TRUE)",["TILLBOT GUARD – Notfallmodus",message]);
+  res.set("Cache-Control","no-store").json({ok:true,emergencyMode:enabled,message});
+ }catch{res.status(503).json({error:"GUARD-Notfallmodus konnte nicht geändert werden."})}
 });
 app.get("/api/admin/metrics", auth, admin, async (_req, res) => {
   const mem = process.memoryUsage();
@@ -777,21 +804,44 @@ app.post("/api/core/game/package", auth, rateLimit({ windowMs: 10 * 60_000, limi
 async function tillbotGuard(req,res,next){
  try{
   const subject=req.user?"user:"+String(req.user.id):"ip:"+ipKeyGenerator(req.ip);
+  if(req.user?.role==="admin") return next();
   const existing=await pool.query("SELECT blocked_until FROM guard_abuse WHERE abuse_key=$1",[subject]);
   const until=existing.rows[0]?.blocked_until;
-  if(until&&new Date(until)>new Date()) return res.status(429).json({error:"TILLBOT GUARD hat diese Nutzung wegen wiederholter Spam-Anfragen vorübergehend gesperrt.",guard:{blocked:true,until,system:"TILLBOT GUARD"}});
-  const result=await pool.query(`
-   INSERT INTO guard_abuse(abuse_key,strike_count,window_started_at,last_seen_at,reason)
-   VALUES($1,1,NOW(),NOW(),'core_request')
+  if(until&&new Date(until)>new Date()) return res.status(429).json({error:"TILLBOT GUARD hat diese Nutzung wegen auffälliger Anfragehäufigkeit vorübergehend gesperrt.",guard:{blocked:true,until,system:"TILLBOT GUARD"}});
+  const counter=await pool.query(`
+   INSERT INTO guard_abuse(abuse_key,strike_count,window_started_at,request_count,request_window_started_at,last_seen_at,reason)
+   VALUES($1,0,NOW(),1,NOW(),NOW(),'core_request')
    ON CONFLICT(abuse_key) DO UPDATE SET
-    strike_count=CASE WHEN guard_abuse.window_started_at<NOW()-INTERVAL '5 minutes' THEN 1 ELSE guard_abuse.strike_count+1 END,
-    window_started_at=CASE WHEN guard_abuse.window_started_at<NOW()-INTERVAL '5 minutes' THEN NOW() ELSE guard_abuse.window_started_at END,
+    request_count=CASE WHEN guard_abuse.request_window_started_at<NOW()-INTERVAL '60 seconds' THEN 1 ELSE guard_abuse.request_count+1 END,
+    request_window_started_at=CASE WHEN guard_abuse.request_window_started_at<NOW()-INTERVAL '60 seconds' THEN NOW() ELSE guard_abuse.request_window_started_at END,
     last_seen_at=NOW(),reason='core_request'
-   RETURNING strike_count
+   RETURNING request_count
   `,[subject]);
-  if(Number(result.rows[0].strike_count)>=12){
-   const blocked=await pool.query("UPDATE guard_abuse SET blocked_until=NOW()+INTERVAL '24 hours',reason='repeated_spam' WHERE abuse_key=$1 RETURNING blocked_until",[subject]);
-   return res.status(429).json({error:"TILLBOT GUARD hat wiederholte Spam-Nutzung erkannt. Die KI-Nutzung ist für 24 Stunden pausiert.",guard:{blocked:true,until:blocked.rows[0].blocked_until,system:"TILLBOT GUARD"}});
+  if(Number(counter.rows[0].request_count)>=5){
+   const incident=await pool.query(`
+    UPDATE guard_abuse SET
+     strike_count=CASE WHEN window_started_at<NOW()-INTERVAL '15 minutes' THEN 1 ELSE strike_count+1 END,
+     window_started_at=CASE WHEN window_started_at<NOW()-INTERVAL '15 minutes' THEN NOW() ELSE window_started_at END,
+     blocked_until=NOW()+CASE WHEN window_started_at<NOW()-INTERVAL '15 minutes' THEN INTERVAL '2 minutes' WHEN strike_count=1 THEN INTERVAL '10 minutes' ELSE INTERVAL '24 hours' END,
+     reason=CASE WHEN window_started_at<NOW()-INTERVAL '15 minutes' THEN 'burst_5_per_minute' WHEN strike_count=1 THEN 'repeat_burst' ELSE 'persistent_abuse' END
+    WHERE abuse_key=$1
+    RETURNING strike_count,blocked_until
+   `,[subject]);
+   const strikeCount=Number(incident.rows[0].strike_count);
+   // Only trip the site-wide circuit breaker when many independent identities are blocked
+   // AND the process is under extreme memory pressure. This avoids letting one user shut down the service.
+   const mem=process.memoryUsage(),heapRatio=mem.heapUsed/Math.max(mem.heapTotal,1);
+   if(heapRatio>=0.95){
+    const crowd=await pool.query("SELECT COUNT(*)::int AS n FROM guard_abuse WHERE blocked_until>NOW() AND last_seen_at>NOW()-INTERVAL '5 minutes'");
+    if(Number(crowd.rows[0]?.n||0)>=20){
+     guardEmergencyMode=true;
+     await pool.query("INSERT INTO app_settings(key,value) VALUES('guard_emergency_mode','true') ON CONFLICT(key) DO UPDATE SET value='true'");
+     await pool.query("INSERT INTO app_settings(key,value) VALUES('guard_emergency_message',$1) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[guardEmergencyMessage]);
+     pool.query("INSERT INTO studio_announcements(title,message,category,level,published) VALUES($1,$2,'security','critical',TRUE)",["TILLBOT GUARD – Notfallmodus",guardEmergencyMessage]).catch(()=>{});
+    }
+   }
+   const duration=strikeCount>=3?"24 Stunden":strikeCount===2?"10 Minuten":"2 Minuten";
+   return res.status(429).json({error:"TILLBOT GUARD: 5 oder mehr Anfragen innerhalb einer Minute erkannt. Sperre: "+duration+".",guard:{blocked:true,until:incident.rows[0].blocked_until,strikes:strikeCount,system:"TILLBOT GUARD"}});
   }
   next();
  }catch(error){console.error("TILLBOT GUARD check failed:",error.code||"database_error");return res.status(503).json({error:"TILLBOT GUARD kann die Anfrage gerade nicht prüfen. Bitte später erneut versuchen."})}
@@ -939,6 +989,10 @@ server.on("error", error => { console.error("Port/Server error:", error); proces
 async function connectDatabaseWithRetry() {
   try {
     await initDatabase();
+    const guardState=await pool.query("SELECT key,value FROM app_settings WHERE key IN ('guard_emergency_mode','guard_emergency_message')");
+    const guardSettings=Object.fromEntries(guardState.rows.map(r=>[r.key,r.value]));
+    guardEmergencyMode=guardSettings.guard_emergency_mode==="true";
+    guardEmergencyMessage=String(guardSettings.guard_emergency_message||guardEmergencyMessage).slice(0,300);
     databaseReady = true;
     console.log("PostgreSQL bereit; datenbankabhängige APIs freigegeben.");
   } catch (error) {
