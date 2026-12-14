@@ -675,7 +675,9 @@ app.get("/api/admin/ai-status",auth,admin,async(_req,res)=>{
 app.get("/api/admin/guard", auth, admin, async (_req,res)=>{
  try{
   const {rows}=await pool.query("SELECT abuse_key,strike_count,request_count,window_started_at,request_window_started_at,blocked_until,last_seen_at,reason FROM guard_abuse WHERE blocked_until>NOW() OR last_seen_at>NOW()-INTERVAL '24 hours' ORDER BY blocked_until DESC NULLS LAST,last_seen_at DESC LIMIT 100");
-  res.set("Cache-Control","no-store").json({emergencyMode:guardEmergencyMode,activeBlocks:rows.filter(r=>r.blocked_until&&new Date(r.blocked_until)>new Date()).length,events:rows.map(r=>({subject:r.abuse_key.startsWith("user:")?"Konto":r.abuse_key.startsWith("ip:")?"Netzwerk":"Gast",strikes:r.strike_count,requestsLastMinute:r.request_count,blockedUntil:r.blocked_until,reason:r.reason,lastSeen:r.last_seen_at}))});
+  const warnings=await pool.query("SELECT id,display_label,warning_number,reason,created_at,subject_key FROM guard_warnings WHERE created_at>NOW()-INTERVAL '30 days' ORDER BY created_at DESC LIMIT 100");
+  const totals=await pool.query("SELECT COUNT(*)::int AS count FROM guard_warnings WHERE created_at>NOW()-INTERVAL '30 days'");
+  res.set("Cache-Control","no-store").json({emergencyMode:guardEmergencyMode,activeBlocks:rows.filter(r=>r.blocked_until&&new Date(r.blocked_until)>new Date()).length,warningCount30d:Number(totals.rows[0]?.count||0),warnings:warnings.rows.map(w=>({id:w.id,displayLabel:w.display_label,warningNumber:w.warning_number,reason:w.reason,createdAt:w.created_at,subject:w.subject_key.startsWith("user:")?"Konto":"Netzwerk"})),events:rows.map(r=>({subject:r.abuse_key.startsWith("user:")?"Konto":r.abuse_key.startsWith("ip:")?"Netzwerk":"Gast",strikes:r.strike_count,requestsLastMinute:r.request_count,blockedUntil:r.blocked_until,reason:r.reason,lastSeen:r.last_seen_at}))});
  }catch{res.status(503).json({error:"GUARD-Übersicht momentan nicht verfügbar."})}
 });
 app.put("/api/admin/guard/emergency",auth,admin,async(req,res)=>{
@@ -858,16 +860,20 @@ async function tillbotGuard(req,res,next){
    RETURNING request_count
   `,[subject]);
   if(Number(counter.rows[0].request_count)>=5){
-   const incident=await pool.query(`
-    UPDATE guard_abuse SET
-     strike_count=CASE WHEN window_started_at<NOW()-INTERVAL '15 minutes' THEN 1 ELSE strike_count+1 END,
-     window_started_at=CASE WHEN window_started_at<NOW()-INTERVAL '15 minutes' THEN NOW() ELSE window_started_at END,
-     blocked_until=NOW()+CASE WHEN window_started_at<NOW()-INTERVAL '15 minutes' THEN INTERVAL '2 minutes' WHEN strike_count=1 THEN INTERVAL '10 minutes' ELSE INTERVAL '24 hours' END,
-     reason=CASE WHEN window_started_at<NOW()-INTERVAL '15 minutes' THEN 'burst_5_per_minute' WHEN strike_count=1 THEN 'repeat_burst' ELSE 'persistent_abuse' END
-    WHERE abuse_key=$1
-    RETURNING strike_count,blocked_until
-   `,[subject]);
-   const strikeCount=Number(incident.rows[0].strike_count);
+   const warningInsert=await pool.query(
+    `WITH subject_lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtext($1))),
+     next_warning AS MATERIALIZED (SELECT COUNT(*)::int+1 AS warning_number FROM guard_warnings,subject_lock WHERE subject_key=$1 AND created_at>NOW()-INTERVAL '30 days')
+     INSERT INTO guard_warnings(subject_key,user_id,display_label,warning_number,reason)
+     SELECT $1,$2,$3,warning_number,$4 FROM next_warning RETURNING id,warning_number`,
+    [subject,req.user?.id||null,req.user?.username||"Gast","5_requests_in_60_seconds"]
+   );
+   const strikeCount=Number(warningInsert.rows[0]?.warning_number||1);
+   const blockDuration=strikeCount>=3?"24 hours":strikeCount===2?"10 minutes":"2 minutes";
+   const incident=await pool.query(
+    "UPDATE guard_abuse SET strike_count=$2,window_started_at=NOW(),blocked_until=NOW()+$3::interval,reason=$4 WHERE abuse_key=$1 RETURNING strike_count,blocked_until",
+    [subject,strikeCount,blockDuration,strikeCount>=3?"three_warnings_24h_ban":"guard_warning"]
+   );
+
    // Only trip the site-wide circuit breaker when many independent identities are blocked
    // AND the process is under extreme memory pressure. This avoids letting one user shut down the service.
    const mem=process.memoryUsage(),heapRatio=mem.heapUsed/Math.max(mem.heapTotal,1);
@@ -881,9 +887,10 @@ async function tillbotGuard(req,res,next){
      pool.query("INSERT INTO studio_announcements(title,message,category,level,published) VALUES($1,$2,'security','critical',TRUE)",["TILLBOT GUARD – Notfallmodus",guardEmergencyMessage]).catch(()=>{});
     }
    }
-   recordSecurityEvent({actorId:req.user?.id||null,actorLabel:req.user?.username||"Gast",eventType:"guard.rate_limit",action:"Anfragehäufigkeit blockiert",target:req.user?"account:"+req.user.id:"guest_network",outcome:"blocked",statusCode:429,details:{strikes:strikeCount,requestsLastMinute:Number(counter.rows[0].request_count)}});
+   recordSecurityEvent({actorId:req.user?.id||null,actorLabel:req.user?.username||"Gast",eventType:"guard.warning_issued",action:strikeCount>=3?"Dritte Verwarnung – 24-Stunden-Sperre":"GUARD-Verwarnung erteilt",target:req.user?"account:"+req.user.id:"guest_network",outcome:strikeCount>=3?"banned":"warned",statusCode:429,details:{warningCount:strikeCount,warningWindowDays:30,requestsLastMinute:Number(counter.rows[0].request_count),warningId:warningInsert.rows[0].id}});
    const duration=strikeCount>=3?"24 Stunden":strikeCount===2?"10 Minuten":"2 Minuten";
-   return res.status(429).json({error:"TILLBOT GUARD: 5 oder mehr Anfragen innerhalb einer Minute erkannt. Sperre: "+duration+".",guard:{blocked:true,until:incident.rows[0].blocked_until,strikes:strikeCount,system:"TILLBOT GUARD"}});
+   const message=strikeCount>=3?"TILLBOT GUARD: 3 Verwarnungen innerhalb von 30 Tagen. 24-Stunden-Sperre aktiviert.":"TILLBOT GUARD: Verwarnung "+strikeCount+"/3. Bei der dritten Verwarnung folgt eine 24-Stunden-Sperre. Aktuelle Abkühlzeit: "+duration+".";
+   return res.status(429).json({error:message,guard:{blocked:true,until:incident.rows[0].blocked_until,warnings:strikeCount,warningLimit:3,banned:strikeCount>=3,system:"TILLBOT GUARD"}});
   }
   next();
  }catch(error){console.error("TILLBOT GUARD check failed:",error.code||"database_error");return res.status(503).json({error:"TILLBOT GUARD kann die Anfrage gerade nicht prüfen. Bitte später erneut versuchen."})}
