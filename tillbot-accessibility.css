@@ -85,3 +85,72 @@
     to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
   }
 }
+
+
+/* Mobile-first workspace refinement: safe areas, touch targets and keyboard-aware layout. */
+html{height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{min-height:100%;overscroll-behavior-y:contain}
+#app{min-height:100svh;min-height:100dvh}
+#app.layout{min-height:100svh;min-height:100dvh}
+#app main{min-width:0;min-height:0}
+#app main>header{min-width:0}
+#app .chat{min-width:0;overflow-wrap:anywhere}
+#app .bubble pre,#app .bubble code{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+#app .composerArea{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#app .composer{width:100%;min-width:0}
+#app .composer textarea{min-width:0;overflow-y:auto;overscroll-behavior:contain}
+#app .composerTools button{touch-action:manipulation}
+.tbQuickTools{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;flex-wrap:nowrap;padding:5px 1px}
+.tbQuickTools::-webkit-scrollbar{display:none}
+.tbQuickAction{flex:0 0 auto;min-height:38px}
+.tbShortcutButton{margin-left:auto}
+@media(max-width:820px){
+  html,body{width:100%;overflow-x:hidden}
+  #app.layout{display:flex;min-height:100svh;min-height:100dvh;height:auto}
+  #app main{display:flex;flex:1 1 auto;min-height:0;height:100svh;height:100dvh;max-height:100svh;max-height:100dvh}
+  #app main>header{flex:0 0 auto;min-height:54px;padding-top:max(7px,env(safe-area-inset-top));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));gap:7px}
+  #app main>.chat,#app main #chat{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:clamp(14px,4vw,24px) max(13px,env(safe-area-inset-left)) 18px}
+  #app .composerArea{position:relative;z-index:5;flex:0 0 auto;padding-top:8px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:rgba(255,255,255,.97);border-top:1px solid #e8ebf0}
+  #app .composer{align-items:flex-end;gap:6px;padding:6px;border-radius:17px}
+  #app .composer textarea{font-size:16px;line-height:1.45;min-height:42px;max-height:28dvh;padding:9px 7px}
+  #app .composerTools{gap:5px}
+  #app .composerTools button,#app .composerTools #photoBtn.composerPlus,#app .composerTools #send{width:44px;min-width:44px;flex-basis:44px;height:44px;min-height:44px}
+  #app .bubble{max-width:100%;font-size:15px;line-height:1.65}
+  #app .bubble.bot{max-width:100%}
+  #app .welcome{width:100%;padding-inline:4px}
+  #app .suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #app .suggestions button{min-width:0;white-space:normal;text-align:left;justify-content:space-between}
+  #sidebar{position:fixed!important;z-index:80!important;top:0!important;bottom:0!important;left:0!important;width:min(330px,88vw)!important;max-width:88vw!important;height:100svh!important;height:100dvh!important;padding-top:max(12px,env(safe-area-inset-top))!important;padding-bottom:max(12px,env(safe-area-inset-bottom))!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+  .sidebarScrim{position:fixed!important;z-index:79!important;inset:0!important}
+  .tbQuickTools{gap:6px}
+  .tbQuickAction{font-size:11px;padding:8px 10px}
+  .tbPromptMeta{padding:1px 3px 0}
+  .discordFloating{bottom:calc(90px + env(safe-area-inset-bottom))}
+  dialog{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto}
+}
+@media(max-width:480px){
+  #app main>header{min-height:50px}
+  #app .headTitle{min-width:0;overflow:hidden}
+  #app .headTitle strong,#app .headTitle small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #app .modelPickerBtn{max-width:112px;min-width:0}
+  #app .chat{padding-top:12px;padding-bottom:14px}
+  #app .suggestions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #app .composerArea>small{font-size:9px}
+  .tbShortcutPanel{grid-template-columns:1fr}
+  .tbShortcutPanel strong{grid-column:auto}
+}
+@media(max-width:360px){
+  #app .modelPickerBtn{max-width:92px}
+  #app .composerTools{gap:3px}
+  #app .composerTools button,#app .composerTools #photoBtn.composerPlus,#app .composerTools #send{width:40px;min-width:40px;flex-basis:40px;height:40px;min-height:40px}
+  .tbQuickAction{font-size:10px;padding-inline:8px}
+}
+@media(orientation:landscape) and (max-height:520px) and (max-width:900px){
+  #app main>header{min-height:44px}
+  #app .composer textarea{max-height:22dvh}
+  #app .composerArea{padding-top:5px}
+  #app .chat{padding-top:10px;padding-bottom:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  #sidebar,.tbQuickAction{scroll-behavior:auto!important;transition:none!important}
+}
