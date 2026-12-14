@@ -2966,3 +2966,19 @@ html.tb-lite-mode .performanceModeBtn{border-color:#65c7a6!important;color:#b8f5
 .guestStartButton span{float:right;color:var(--tb-accent)}
 .guestModeNote{margin:7px 0 0;color:var(--muted,#9ba8bd);font-size:11px;line-height:1.45;text-align:center}
 @media(prefers-reduced-motion:reduce){.guestStartButton,#app.layout .composer{transition:none!important}}
+
+
+/* Clean AI composer: prompt actions, character count and keyboard help */
+.tbQuickTools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:2px 2px 1px}
+.tbQuickAction{appearance:none;border:1px solid rgba(145,169,207,.18);border-radius:999px;background:rgba(124,156,255,.075);color:var(--text,#eaf0fb);font:600 11px/1.2 inherit;padding:7px 10px;min-height:31px;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}
+.tbQuickAction:hover{background:rgba(124,156,255,.16);border-color:rgba(124,156,255,.42);transform:translateY(-1px)}
+.tbQuickAction:focus-visible{outline:2px solid var(--tb-accent,#8da8ff);outline-offset:2px}
+.tbShortcutButton{margin-left:auto;background:transparent;color:var(--muted,#a9b5c8)}
+.tbShortcutPanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;padding:12px 14px;border:1px solid rgba(145,169,207,.17);border-radius:13px;background:rgba(9,18,32,.96);color:var(--muted,#b4c0d2);font-size:11px}
+.tbShortcutPanel[hidden]{display:none}
+.tbShortcutPanel strong{grid-column:1/-1;color:var(--text,#f2f5fb);font-size:12px}
+.tbShortcutPanel span{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.tbShortcutPanel kbd{padding:2px 5px;border:1px solid rgba(145,169,207,.24);border-radius:5px;background:rgba(255,255,255,.055);color:var(--text,#eef2fa);font:600 10px ui-monospace,monospace}
+.tbPromptMeta{display:flex;justify-content:space-between;gap:12px;padding:0 4px;color:var(--muted,#8f9db3);font-size:10px;letter-spacing:.015em}
+@media(max-width:600px){.tbQuickTools{gap:5px}.tbQuickAction{font-size:10px;padding:7px 8px;min-height:30px}.tbShortcutPanel{grid-template-columns:1fr}.tbShortcutPanel strong{grid-column:auto}.tbPromptMeta{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.tbQuickAction{transition:none}}
