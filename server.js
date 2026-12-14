@@ -64,7 +64,7 @@ app.use("/api", (req, res, next) => {
 });
 // Global GUARD circuit breaker: keep health, notices, login and admin recovery reachable.
 app.use("/api", (req,res,next) => {
-  const safePaths = new Set(["/status","/auth/status","/auth/challenge","/notifications","/maintenance","/login","/auth/reset-password","/admin/guard","/admin/guard/emergency"]);
+  const safePaths = new Set(["/status","/auth/status","/auth/challenge","/notifications","/maintenance","/login","/auth/reset-password","/admin/guard","/admin/guard/emergency","/admin/audit"]);
   if (!guardEmergencyMode || safePaths.has(req.path)) return next();
   return res.status(503).set("Retry-After","60").json({
     error: guardEmergencyMessage,
@@ -121,6 +121,20 @@ app.get("/api/auth/status", async (_req,res) => {
 });
 
 const normalizeUsername = (value) => String(value || "").trim().toLowerCase();
+async function recordSecurityEvent(event){
+ try{
+  const actorId=event.actorId?Number(event.actorId):null;
+  const actorLabel=String(event.actorLabel||"System").replace(/[\\r\\n\\t]/g," ").slice(0,80);
+  const eventType=String(event.eventType||"system.event").slice(0,80);
+  const action=String(event.action||"event").replace(/[\\r\\n\\t]/g," ").slice(0,120);
+  const target=String(event.target||"").replace(/[\\r\\n\\t]/g," ").slice(0,120);
+  const fields=Array.isArray(event.changedFields)?event.changedFields.filter(x=>typeof x==="string"&&/^[a-zA-Z0-9_.-]{1,50}$/.test(x)&&!/(password|token|secret|cookie|authorization|recovery|key)/i.test(x)).slice(0,30):[];
+  const outcome=String(event.outcome||"recorded").slice(0,30);
+  const status=Number.isInteger(event.statusCode)?event.statusCode:null;
+  const details=event.details&&typeof event.details==="object"?JSON.stringify(event.details):"{}";
+  await pool.query("INSERT INTO security_audit_logs(actor_id,actor_label,event_type,action,target,changed_fields,outcome,status_code,details) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb)",[actorId,actorLabel,eventType,action,target,fields,outcome,status,details]);
+ }catch(error){console.error("Security audit write failed:",error.code||"database_error")}
+}
 const makeToken = (user) => jwt.sign({ sub: String(user.id), ver: Number(user.token_version || 0) }, TOKEN_SECRET, { algorithm: "HS256", expiresIn: "7d" });
 
 async function auth(req, res, next) {
@@ -162,7 +176,17 @@ async function admin(req, res, next) {
   try{
     const override=await pool.query("SELECT enabled FROM admin_permission_overrides WHERE user_id=$1 AND permission_key=$2",[req.user.id,permission]);
     if(override.rows.length&&!override.rows[0].enabled)return res.status(403).json({error:"Dir fehlt die Admin-Berechtigung: "+permission});
-    // Record admin API access without storing request bodies, tokens, or personal content.
+    // Record administrative changes with field names only; never persist request values or secrets.
+    if(req.method!=="GET"&&req.method!=="HEAD"){
+      const changedFields=Object.keys(req.body||{});
+      const target=req.params?.id?path.replace(String(req.params.id),":id"):path;
+      res.on("finish",()=>recordSecurityEvent({
+        actorId:req.user.id,actorLabel:req.user.username,eventType:"admin.change",
+        action:req.method+" "+path,target,changedFields,
+        outcome:res.statusCode<400?"success":"failed",statusCode:res.statusCode,
+        details:{method:req.method,path}
+      }));
+    }
     pool.query("INSERT INTO admin_activity_log(actor_id,action,method,path) VALUES($1,$2,$3,$4)",[req.user.id,req.method+" "+path,req.method,path]).catch(()=>{});
     next();
   }catch(error){console.error("Admin permission check failed:",error.code||error.message);res.status(503).json({error:"Admin-Berechtigungen konnten nicht geprüft werden."})}
@@ -223,7 +247,7 @@ app.post("/api/register",async(req,res)=>{
  const username=normalizeUsername(req.body.username),password=String(req.body.password||"");
  if(!/^[a-z0-9_]{3,20}$/.test(username))return res.status(400).json({error:"Username: 3–20 Zeichen (a-z, 0-9, _)"});if(password.length<10||password.length>128)return res.status(400).json({error:"Passwort muss 10–128 Zeichen haben"});
  const recoveryCode=makeRecoveryCode(),passwordHash=await bcrypt.hash(password,12);
- try{const {rows}=await pool.query("INSERT INTO users(username,password_hash,recovery_code_hash,role,email_verified,email_verification_required) VALUES($1,$2,$3,'user',FALSE,FALSE) RETURNING id,username,role",[username,passwordHash,recoveryHash(recoveryCode)]);res.status(201).json({token:makeToken(rows[0]),user:rows[0],recoveryCode,message:"Konto erstellt. Bewahre deinen Wiederherstellungscode sicher auf."});}
+ try{const {rows}=await pool.query("INSERT INTO users(username,password_hash,recovery_code_hash,role,email_verified,email_verification_required) VALUES($1,$2,$3,'user',FALSE,FALSE) RETURNING id,username,role",[username,passwordHash,recoveryHash(recoveryCode)]);recordSecurityEvent({actorId:rows[0].id,actorLabel:rows[0].username,eventType:"account.created",action:"Konto registriert",target:"user:"+rows[0].id,outcome:"success",statusCode:201,details:{registration:"self_service"}});res.status(201).json({token:makeToken(rows[0]),user:rows[0],recoveryCode,message:"Konto erstellt. Bewahre deinen Wiederherstellungscode sicher auf."});}
  catch(error){if(error.code==="23505")return res.status(409).json({error:"Dieser Benutzername ist bereits vergeben."});console.error("Register error:",error.code||error.message);res.status(500).json({error:"Registrierung fehlgeschlagen. Bitte später erneut versuchen."});}
 });
 app.post("/api/auth/reset-password",rateLimit({windowMs:15*60_000,limit:4,standardHeaders:true,legacyHeaders:false}),async(req,res)=>{
@@ -249,9 +273,10 @@ app.post("/api/login", async (req, res) => {
   try {
     const identity=String(req.body.username||"").trim().toLowerCase(); const { rows } = await pool.query("SELECT * FROM users WHERE username = $1 LIMIT 1", [normalizeUsername(identity)]); const user = rows[0];
     if (!user || !(await bcrypt.compare(String(req.body.password || ""), user.password_hash))) {
-      pool.query("INSERT INTO system_error_logs(level,source,message) VALUES($1,$2,$3)",["warning","auth/login","Anmeldeversuch abgelehnt: Zugangsdaten stimmen nicht überein."]).catch(()=>{});
+      pool.query("INSERT INTO system_error_logs(level,source,message) VALUES($1,$2,$3)",["warning","auth/login","Anmeldeversuch abgelehnt: Zugangsdaten stimmen nicht überein."]).catch(()=>{});recordSecurityEvent({actorId:user?.id||null,actorLabel:user?.username||"Unbekannt",eventType:"auth.login_failed",action:"Anmeldung fehlgeschlagen",target:"login",outcome:"denied",statusCode:401,details:{reason:"invalid_credentials"}});
       return res.status(401).json({ error: "Benutzername oder Passwort ist nicht korrekt. Prüfe deine Eingabe und versuche es erneut." });
     }
+    recordSecurityEvent({actorId:user.id,actorLabel:user.username,eventType:"auth.login_success",action:"Anmeldung erfolgreich",target:"account:"+user.id,outcome:"success",statusCode:200});
     res.json({ token: makeToken(user), user: { id: user.id, username: user.username, role: user.role } });
   } catch (error) {
     console.error("Login error:", error.code || error.message);
@@ -343,6 +368,13 @@ app.post("/api/admin/deployments",auth,admin,rateLimit({windowMs:60000,limit:3})
 app.get("/api/admin/activity",auth,admin,async(_req,res)=>{
  const {rows}=await pool.query("SELECT l.id,l.action,l.method,l.path,l.created_at,u.username FROM admin_activity_log l LEFT JOIN users u ON u.id=l.actor_id ORDER BY l.created_at DESC LIMIT 100");
  res.set("Cache-Control","no-store").json(rows);
+});
+app.get("/api/admin/audit",auth,admin,async(req,res)=>{
+ try{
+  const limit=Math.min(200,Math.max(1,Number.parseInt(req.query.limit,10)||100));
+  const {rows}=await pool.query("SELECT id,actor_label,event_type,action,target,changed_fields,outcome,status_code,details,created_at FROM security_audit_logs ORDER BY created_at DESC LIMIT $1",[limit]);
+  res.set("Cache-Control","no-store").json(rows);
+ }catch(error){res.status(503).json({error:"Sicherheitsprotokoll momentan nicht verfügbar."})}
 });
 app.get("/api/memories",auth,async(req,res)=>{
  if(!await featureEnabled("memory"))return res.status(403).json({error:"TILLBOT Memory ist deaktiviert."});
@@ -843,10 +875,12 @@ async function tillbotGuard(req,res,next){
     if(Number(crowd.rows[0]?.n||0)>=20){
      guardEmergencyMode=true;
      await pool.query("INSERT INTO app_settings(key,value) VALUES('guard_emergency_mode','true') ON CONFLICT(key) DO UPDATE SET value='true'");
+     recordSecurityEvent({eventType:"guard.emergency_enabled",action:"Automatischer Notfallmodus aktiviert",target:"service",outcome:"success",details:{trigger:"many_blocked_identities_and_high_heap"}});
      await pool.query("INSERT INTO app_settings(key,value) VALUES('guard_emergency_message',$1) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",[guardEmergencyMessage]);
      pool.query("INSERT INTO studio_announcements(title,message,category,level,published) VALUES($1,$2,'security','critical',TRUE)",["TILLBOT GUARD – Notfallmodus",guardEmergencyMessage]).catch(()=>{});
     }
    }
+   recordSecurityEvent({actorId:req.user?.id||null,actorLabel:req.user?.username||"Gast",eventType:"guard.rate_limit",action:"Anfragehäufigkeit blockiert",target:req.user?"account:"+req.user.id:"guest_network",outcome:"blocked",statusCode:429,details:{strikes:strikeCount,requestsLastMinute:Number(counter.rows[0].request_count)}});
    const duration=strikeCount>=3?"24 Stunden":strikeCount===2?"10 Minuten":"2 Minuten";
    return res.status(429).json({error:"TILLBOT GUARD: 5 oder mehr Anfragen innerhalb einer Minute erkannt. Sperre: "+duration+".",guard:{blocked:true,until:incident.rows[0].blocked_until,strikes:strikeCount,system:"TILLBOT GUARD"}});
   }
