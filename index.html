@@ -114,7 +114,7 @@
  dialog.addEventListener("close",stopTimer);
 })();
 </script>
-<script defer src="app.js?v=112"></script><script defer src="cookie-seasonal.js?v=1"></script><script>
+<script defer src="app.js?v=113"></script><script defer src="cookie-seasonal.js?v=1"></script><script>
 (()=> {
  const btn=document.getElementById("moreMenuBtn");
  const panel=document.getElementById("moreMenuPanel");
@@ -234,5 +234,22 @@
 #auth:not(.hidden){display:flex!important;min-height:100dvh;height:auto;justify-content:flex-start;overflow-x:hidden;overflow-y:auto;padding-top:max(22px,env(safe-area-inset-top));padding-bottom:max(28px,env(safe-area-inset-bottom))}
 #auth .authbox{flex:0 0 auto}
 @media(max-width:600px){#auth:not(.hidden){padding-left:12px;padding-right:12px}#auth .authbox{width:100%;max-width:440px}}
+</style>
+<script>
+/* Last-resort startup recovery: never leave users with a blank page. */
+window.setTimeout(()=>{
+ const auth=document.getElementById("auth"),app=document.getElementById("app");
+ if(!auth||!app)return;
+ if(auth.classList.contains("hidden")&&app.classList.contains("hidden")){
+  auth.classList.remove("hidden");
+  auth.style.setProperty("display","flex","important");
+  const msg=document.getElementById("authMsg");
+  if(msg&&!msg.textContent)msg.textContent="Der Workspace konnte nicht geladen werden. Bitte melde dich erneut an.";
+ }
+},1800);
+</script>
+<style>
+#auth:not(.hidden){display:flex!important;visibility:visible!important;opacity:1!important;background:linear-gradient(145deg,#f6f8fd,#fff 58%,#f4f8ff)!important;color:#202123!important}
+#auth:not(.hidden) .authbox{display:block!important;visibility:visible!important;opacity:1!important}
 </style>
 </body></html>
