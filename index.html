@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="tillbot-rebuild.css?v=23"><link rel="stylesheet" href="tillbot-accessibility.css?v=1">
 </head>
 <body>
-<div class="tb-startscreen" id="tbStartscreen" aria-hidden="true"><div class="tb-start-orb"><img src="./icons/tillbot.svg" alt=""></div><span class="tb-start-kicker">DEIN PERSÖNLICHER KI-ARBEITSPLATZ</span><h1>TILLBOT</h1><p>Ideen werden möglich.</p><span class="tb-start-status">CORE WIRD VORBEREITET</span><div class="tb-start-loader"><span></span></div><div class="tb-start-security"><span class="tb-start-security-mark" aria-hidden="true">✓</span><span><strong>Geschützt durch TILLBOT CORE</strong><small>Serverseitige Sicherheitsprüfungen · Bot- und Spam-Schutz</small></span></div><span class="tb-start-foot">PRIVATE AI WORKSPACE <i></i> TILLBOT CORE</span></div><div id="systemNotice" class="systemNotice hidden" role="status" aria-live="polite"><span class="noticeIcon" aria-hidden="true">✦</span><span id="systemNoticeText"></span><button id="dismissNotice" type="button" aria-label="Hinweis schließen" title="Hinweis schließen">×</button></div><div id="maintenanceScreen" class="maintenanceScreen hidden" role="status"><div class="maintenanceCard"><div class="maintenanceMark">✦</div><span class="eyebrow">TILLBOT 3.0 · SYSTEMUPDATE</span><h1>Wir sind gleich zurück.</h1><p id="maintenanceText">TILLBOT wird gerade gewartet. Bitte später erneut versuchen.</p><div class="maintenanceProgress"><span></span></div><small>Deine Chats bleiben gespeichert.</small></div></div><div id="auth" class="auth authV3">
+<div id="systemNotice" class="systemNotice hidden" role="status" aria-live="polite"><span class="noticeIcon" aria-hidden="true">✦</span><span id="systemNoticeText"></span><button id="dismissNotice" type="button" aria-label="Hinweis schließen" title="Hinweis schließen">×</button></div><div id="maintenanceScreen" class="maintenanceScreen hidden" role="status"><div class="maintenanceCard"><div class="maintenanceMark">✦</div><span class="eyebrow">TILLBOT 3.0 · SYSTEMUPDATE</span><h1>Wir sind gleich zurück.</h1><p id="maintenanceText">TILLBOT wird gerade gewartet. Bitte später erneut versuchen.</p><div class="maintenanceProgress"><span></span></div><small>Deine Chats bleiben gespeichert.</small></div></div><div id="auth" class="auth authV3">
   <div class="authBackdrop" aria-hidden="true"><span></span><span></span><span></span></div>
   <section class="authbox authCard authRebuilt" aria-labelledby="authTitle">
     <div class="authBrand"><div class="brandIcon authIcon"><img src="./icons/tillbot.svg" onerror="this.onerror=null;this.src='./icons/tillbot-dark.svg'" alt=""></div><div><div class="logo">TILLBOT</div><span class="eyebrow">DEIN PERSÖNLICHER KI-ASSISTENT</span></div></div>
@@ -114,7 +114,7 @@
  dialog.addEventListener("close",stopTimer);
 })();
 </script>
-<script defer src="app.js?v=113"></script><script defer src="cookie-seasonal.js?v=1"></script><script>
+<script defer src="app.js?v=114"></script><script defer src="cookie-seasonal.js?v=1"></script><script>
 (()=> {
  const btn=document.getElementById("moreMenuBtn");
  const panel=document.getElementById("moreMenuPanel");
@@ -203,15 +203,7 @@
 </section>
 <button id="tbCookieReopen" class="tb-cookie-reopen" type="button" hidden aria-label="Cookie-Einstellungen öffnen">Cookie-Einstellungen</button>
 <section class="tb-safety-notice" aria-label="KI- und Sicherheitshinweis"><strong>Hinweis zu KI &amp; Sicherheit</strong><span>KI-Antworten können Fehler enthalten. Schütze deine Zugangsdaten und teile keine vertraulichen Informationen. Sicherheitsmaßnahmen verringern Risiken, garantieren aber keinen Schutz vor jedem Angriff.</span><a href="./tutorial.html">Mehr erfahren</a></section>
-<script>
-(()=> {
-  const splash=document.getElementById("tbStartscreen");
-  if(!splash)return;
-  const remove=()=>{if(!splash.isConnected)return;splash.classList.add("is-leaving");window.setTimeout(()=>splash.remove(),220)};
-  if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){splash.remove();return}
-  window.setTimeout(remove,650);
-})();
-</script>
+
 <script>
 (()=> {
   const root = document.documentElement;
