@@ -125,3 +125,62 @@
   }
   #app .composer { max-width:100% !important; }
 }
+
+
+/* Responsive repair v6: real scroll container on tablets and compact phone UI. */
+@media (min-width:600px) and (max-width:1100px) {
+  html, body { width:100%; height:100%; min-height:0; overflow:hidden; }
+  #app.layout:not(.hidden) { display:flex!important; width:100%; height:100dvh!important; min-height:0!important; overflow:hidden!important; }
+  #app.layout > main { display:flex!important; flex:1 1 0!important; flex-direction:column!important; width:0; min-width:0!important; min-height:0!important; height:100%!important; overflow:hidden!important; }
+  #app main > header { flex:0 0 auto!important; min-width:0; }
+  #app #chat.chat {
+    display:flex!important; flex:1 1 0!important; flex-direction:column!important;
+    width:100%!important; max-width:none!important; min-width:0!important; min-height:0!important;
+    height:auto!important; margin:0!important; overflow-x:hidden!important; overflow-y:auto!important;
+    -webkit-overflow-scrolling:touch!important; overscroll-behavior-y:contain!important;
+    touch-action:pan-y!important;
+  }
+  #app .composerArea { position:relative!important; flex:0 0 auto!important; width:100%; min-width:0!important; z-index:6!important; }
+  #app .composer { display:grid!important; grid-template-columns:minmax(0,1fr) auto!important; width:100%!important; max-width:100%!important; min-width:0!important; }
+  #app .composer > #prompt { grid-column:1; grid-row:1; width:100%; min-width:0; }
+  #app .composer > .composerTools { grid-column:2; grid-row:1; display:flex!important; flex-wrap:nowrap!important; min-width:0; }
+  #app .composer > #quotaStatus, #app .composer > small { grid-column:1/-1; }
+  #sidebar { min-height:0!important; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+  #auth.auth:not(.hidden) { height:auto!important; min-height:100dvh!important; overflow:visible!important; justify-content:flex-start!important; }
+  html:has(#auth:not(.hidden)), body:has(#auth:not(.hidden)) { height:auto!important; min-height:100dvh!important; overflow-y:auto!important; overflow-x:hidden!important; }
+  .authbox { margin:24px auto!important; }
+}
+
+/* Correct class used by the account-migration notice in index.html. */
+.accountMigrationNotice { display:block; margin-top:14px; padding:12px 14px; border:1px solid #e6d39a; border-radius:12px; background:#fff9e9; color:#5f4b20; font-size:12px; line-height:1.55; }
+.accountMigrationNotice strong { display:block; margin-bottom:5px; font-size:12px; }
+.accountMigrationNotice span { display:block; }
+
+/* Phones: keep the chat and composer usable, remove duplicate home-page extras. */
+@media (max-width:599px) {
+  html, body { width:100%; height:100%; min-height:0; overflow:hidden; }
+  #app.layout:not(.hidden) { display:flex!important; height:var(--tb-visual-height,100dvh)!important; min-height:0!important; overflow:hidden!important; }
+  #app.layout > main { display:flex!important; flex:1 1 0!important; flex-direction:column!important; width:100%; min-width:0!important; min-height:0!important; height:100%!important; overflow:hidden!important; }
+  #app main > header { flex:0 0 auto!important; min-width:0; }
+  #app #chat.chat {
+    display:flex!important; flex:1 1 0!important; flex-direction:column!important;
+    width:100%!important; max-width:none!important; min-width:0!important; min-height:0!important;
+    height:auto!important; margin:0!important; padding:16px 12px!important;
+    overflow-x:hidden!important; overflow-y:auto!important;
+    -webkit-overflow-scrolling:touch!important; overscroll-behavior-y:contain!important;
+    touch-action:pan-y!important;
+  }
+  #app .composerArea { flex:0 0 auto!important; width:100%; padding:7px 8px max(8px,env(safe-area-inset-bottom))!important; }
+  #app .composer { display:grid!important; grid-template-columns:minmax(0,1fr) auto!important; align-items:end!important; gap:4px!important; width:100%!important; min-width:0!important; padding:6px!important; }
+  #app .composer > #prompt { grid-column:1; grid-row:1; width:100%; min-width:0; min-height:40px!important; max-height:112px!important; }
+  #app .composer > .composerTools { grid-column:2; grid-row:1; display:flex!important; flex-wrap:nowrap!important; gap:2px!important; min-width:0; }
+  #app .composer > #quotaStatus, #app .composer > small { display:none!important; }
+  #app .suggestions button:nth-child(n+4) { display:none!important; }
+  #app .discordPromoHome, #app .discordFloating, #sidebar #christmasSnowToggle, #app .tillbot-guide { display:none!important; }
+  #app .welcome { margin:24px auto!important; }
+  #sidebar { min-height:0!important; overflow-y:auto!important; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+  #auth.auth:not(.hidden) { display:flex!important; align-items:center!important; justify-content:flex-start!important; height:auto!important; min-height:100dvh!important; overflow:visible!important; padding:20px 12px!important; }
+  html:has(#auth:not(.hidden)), body:has(#auth:not(.hidden)) { height:auto!important; min-height:100dvh!important; overflow-y:auto!important; overflow-x:hidden!important; }
+  #auth .authbox { margin:0 auto!important; padding:20px 16px!important; }
+  #auth .authCopyright { margin:12px auto!important; }
+}
