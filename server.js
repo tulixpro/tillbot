@@ -917,7 +917,7 @@ app.post("/api/core/chat", optionalAuth, tillbotGuard, coreAccountLimit, rateLim
   const answerGuidance = { short: "Antworte sehr knapp und auf den Punkt, möglichst in wenigen Sätzen.", balanced: "Halte Antworten standardmäßig kompakt, erweitere sie bei komplexen Fragen.", detailed: "Antworte ausführlich und strukturiert mit Erklärungen, Beispielen und sinnvollen Zwischenschritten." }[answerMode];
   const mathIntent = req.body?.mode === "math" ||
     /\\b(mathe|mathematik|berechne|berechnen|rechne|rechnung|gleichung|ableitung|integral|prozent|bruch|wurzel|potenz|flächeninhalt|umfang|volumen|wahrscheinlichkeit|lösungsweg|löse)\\b/i.test(message) ||
-    /\\d[\\d.,]*\\s*(?:[+*/^×÷]|- |mal|geteilt durch)\\s*\\d/i.test(message) ||
+    /\\d[\\d.,]*\\s*(?:[+*//^×÷]|- |mal|geteilt durch)\\s*\\d/i.test(message) ||
     /\\b(wie viel ist|wieviel ist|was ergibt)\\b/i.test(message);
   const coreMode = ["general","math","learning","coding","writing","research","planning","creative","analysis","roblox"].includes(req.body?.mode)
     ? req.body.mode
@@ -944,7 +944,8 @@ app.post("/api/core/chat", optionalAuth, tillbotGuard, coreAccountLimit, rateLim
     const adminStyle=({balanced:"Antworte ausgewogen: zuerst die direkte Lösung, dann eine kurze Erklärung.",concise:"Antworte knapp und direkt, ohne wichtige Details auszulassen.",detailed:"Antworte ausführlich, strukturiert und mit hilfreichen Beispielen."})[coreConfig.core_admin_style]||"Antworte ausgewogen und verständlich.";
     const coreTemperature=coreMode==="math"?0.15:Math.min(0.9,Math.max(0.1,Number(coreConfig.core_admin_temperature)||0.55));
     const coreMaxTokens=Math.min(coreMode==="roblox"?3200:coreMode==="math"?2600:1800,Math.max(256,Number(coreConfig.core_admin_max_tokens)||(coreMode==="roblox"?2600:coreMode==="math"?2000:1100)));
-    const model = String(process.env.CORE_MODEL || "openai/gpt-oss-20b");
+    const configuredCoreModel = String(process.env.CORE_MODEL || "openai/gpt-oss-20b");
+    const model = mathIntent && !["openai/gpt-oss-20b", "openai/gpt-oss-120b"].includes(configuredCoreModel) ? "openai/gpt-oss-20b" : configuredCoreModel;
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       signal: controller.signal,
@@ -974,7 +975,7 @@ app.post("/api/core/chat", optionalAuth, tillbotGuard, coreAccountLimit, rateLim
     const answer = data.choices?.[0]?.message?.content;
     if (typeof answer !== "string" || !answer.trim()) return res.status(502).json({ error: "CORE hat keine Antwort geliefert. Bitte versuche es erneut." });
     if (req.user && req.user.role !== "admin" && req.coreQuota) await incrementDailyQuota(req.user.id);
-    res.set("Cache-Control", "no-store").json({ answer: answer.trim(), model: "TILLBOT CORE · Forschungsdemo", stored: false, quota: req.user?.role === "admin" ? { unlimited: true } : undefined });
+    res.set("Cache-Control", "no-store").json({ answer: answer.trim(), model: "TILLBOT CORE", stored: false, quota: req.user?.role === "admin" ? { unlimited: true } : undefined });
   } catch (error) {
     console.error("CORE request failed:", error.name || "request_error");
     res.status(504).json({ error: error.name === "AbortError" ? "CORE braucht gerade zu lange. Bitte versuche es erneut." : "CORE ist momentan nicht erreichbar." });
