@@ -34,3 +34,49 @@
 }
 
 
+
+
+/* Tablet composer repair: keep the input and action buttons on one stable row. */
+@media (min-width: 600px) and (max-width: 1100px) {
+  #app .composerArea { flex: 0 0 auto !important; min-width: 0 !important; padding: 10px clamp(12px, 2.2vw, 24px) max(12px, env(safe-area-inset-bottom)) !important; }
+  #app .composer {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: end !important;
+    gap: 6px 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: 8px !important;
+  }
+  #app .composer > #prompt {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-height: 120px !important;
+    min-height: 42px !important;
+    resize: none !important;
+  }
+  #app .composer > .composerTools {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 5px !important;
+    min-width: 0 !important;
+  }
+  #app .composer > #quotaStatus,
+  #app .composer > small {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    text-align: left !important;
+  }
+  #app .composer > small { padding: 0 6px 2px !important; }
+}
+@media (min-width: 600px) and (max-width: 760px) {
+  #app .composer > .composerTools button { min-width: 40px !important; min-height: 40px !important; }
+}
