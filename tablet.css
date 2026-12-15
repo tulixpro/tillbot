@@ -80,3 +80,8 @@
 @media (min-width: 600px) and (max-width: 760px) {
   #app .composer > .composerTools button { min-width: 40px !important; min-height: 40px !important; }
 }
+
+.authMigrationNotice{width:min(500px,100%);margin:0 0 14px;padding:14px 16px;border:1px solid #d8b45b;border-radius:14px;background:#fff8e6;color:#59451a;box-shadow:0 5px 18px #3b2b080d}
+.authMigrationNotice strong{display:block;margin-bottom:5px;font-size:13px}
+.authMigrationNotice p{margin:0;font-size:12px;line-height:1.55}
+@media(max-width:600px){.authMigrationNotice{padding:12px 13px}}
