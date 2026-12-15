@@ -599,3 +599,5 @@ body::before{display:block!important}
     padding-bottom:max(24px,env(safe-area-inset-bottom))!important;
   }
 }
+
+.christmasSnowToggle{display:flex;align-items:center;gap:8px;width:100%;margin:7px 0 12px;padding:10px 12px;border:1px solid rgba(217,185,110,.34);border-radius:12px;background:linear-gradient(110deg,rgba(18,59,48,.94),rgba(70,34,42,.92));color:#fff3d9;font-weight:650;text-align:left}.christmasSnowToggle:hover{border-color:#d9b96e;filter:brightness(1.08)}body.tb-snow-paused::before{animation:none!important;opacity:0!important}#app .suggestions button[data-prompt*="Weihnachtsideen"]{border-color:rgba(217,185,110,.55)!important;background:linear-gradient(120deg,rgba(28,83,56,.96),rgba(117,43,54,.92))!important;color:#fff4dc!important}@media(max-width:600px){.christmasSnowToggle{min-height:42px}}
