@@ -228,16 +228,33 @@
 @media(max-width:600px){#auth:not(.hidden){padding-left:12px;padding-right:12px}#auth .authbox{width:100%;max-width:440px}}
 </style>
 <script>
-/* Last-resort startup recovery: never leave users with a blank page. */
+/* Mobile startup failsafe: recover even if a stale CSS layer hides the auth card. */
 window.setTimeout(()=>{
  const auth=document.getElementById("auth"),app=document.getElementById("app");
  if(!auth||!app)return;
- if(auth.classList.contains("hidden")&&app.classList.contains("hidden")){
-  auth.classList.remove("hidden");
+ const card=auth.querySelector(".authbox");
+ const authInvisible=!card||card.getClientRects().length===0||
+   getComputedStyle(auth).display==="none"||getComputedStyle(card).display==="none"||
+   getComputedStyle(auth).visibility==="hidden"||getComputedStyle(card).visibility==="hidden";
+ const appInvisible=app.classList.contains("hidden")||app.getClientRects().length===0;
+ if(authInvisible&&appInvisible){
+  auth.classList.remove("hidden");app.classList.add("hidden");
   auth.style.setProperty("display","flex","important");
+  auth.style.setProperty("visibility","visible","important");
+  auth.style.setProperty("opacity","1","important");
+  if(card){card.style.setProperty("display","block","important");card.style.setProperty("visibility","visible","important");card.style.setProperty("opacity","1","important")}
   const msg=document.getElementById("authMsg");
-  if(msg&&!msg.textContent)msg.textContent="Der Workspace konnte nicht geladen werden. Bitte melde dich erneut an.";
+  if(msg)msg.textContent="TILLBOT hat den Startbildschirm wiederhergestellt. Bitte melde dich an oder nutze den Gastmodus.";
  }
-},1800);
+},2200);
 </script>
+<style id="mobile-blank-screen-recovery">
+@media(max-width:820px){
+ #auth.auth:not(.hidden){display:flex!important;visibility:visible!important;opacity:1!important;min-height:100dvh!important}
+ #auth.auth:not(.hidden)>.authbox{display:block!important;visibility:visible!important;opacity:1!important}
+ #auth.auth:not(.hidden) .authBrand,#auth.auth:not(.hidden) .authIntro,
+ #auth.auth:not(.hidden) .authTabs,#auth.auth:not(.hidden) .authFields,
+ #auth.auth:not(.hidden) .authSubmit,#auth.auth:not(.hidden) .guestStartButton{visibility:visible!important;opacity:1!important}
+}
+</style>
 </body></html>
