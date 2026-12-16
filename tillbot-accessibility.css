@@ -110,7 +110,7 @@ body{min-height:100%;overscroll-behavior-y:contain}
   #app main{display:flex;flex:1 1 auto;min-height:0;height:100svh;height:100dvh;max-height:100svh;max-height:100dvh}
   #app main>header{flex:0 0 auto;min-height:54px;padding-top:max(7px,env(safe-area-inset-top));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));gap:7px}
   #app main>.chat,#app main #chat{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:clamp(14px,4vw,24px) max(13px,env(safe-area-inset-left)) 18px}
-  #app .composerArea{position:relative;z-index:5;flex:0 0 auto;padding-top:8px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:rgba(255,255,255,.97);border-top:1px solid #e8ebf0}
+  #app .composerArea{position:relative;z-index:5;flex:0 0 auto;padding-top:8px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:rgba(7,17,30,.96)!important;border-top:1px solid rgba(148,190,220,.14)!important;color:#eaf6ff!important}
   #app .composer{align-items:flex-end;gap:6px;padding:6px;border-radius:17px}
   #app .composer textarea{font-size:16px;line-height:1.45;min-height:42px;max-height:28dvh;padding:9px 7px}
   #app .composerTools{gap:5px}
