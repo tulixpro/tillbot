@@ -235,7 +235,8 @@ window.setTimeout(()=>{
  const card=auth.querySelector(".authbox");
  const authInvisible=!card||card.getClientRects().length===0||
    getComputedStyle(auth).display==="none"||getComputedStyle(card).display==="none"||
-   getComputedStyle(auth).visibility==="hidden"||getComputedStyle(card).visibility==="hidden";
+   getComputedStyle(auth).visibility==="hidden"||getComputedStyle(card).visibility==="hidden"||
+   Number(getComputedStyle(auth).opacity)<=0.01||Number(getComputedStyle(card).opacity)<=0.01;
  const appInvisible=app.classList.contains("hidden")||app.getClientRects().length===0;
  if(authInvisible&&appInvisible){
   auth.classList.remove("hidden");app.classList.add("hidden");
