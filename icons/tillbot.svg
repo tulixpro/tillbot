@@ -1,8 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TILLBOT CORE Logo">
-<defs><linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#202020"/><stop offset="1" stop-color="#050505"/></linearGradient><filter id="soft"><feGaussianBlur stdDeviation="10"/></filter></defs>
-<rect x="18" y="18" width="476" height="476" rx="132" fill="url(#tile)"/><rect x="19" y="19" width="474" height="474" rx="131" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/>
-<circle cx="256" cy="256" r="151" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="2"/><circle cx="256" cy="256" r="118" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-dasharray="5 13"/>
-<path d="M256 105 376 174v138L256 407 136 312V174Z" fill="#fff" opacity=".08" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
-<path d="M180 190h152v36H283v120h-54V226h-49Z" fill="#fff"/><path d="M202 169h108" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".55"/>
-<circle cx="256" cy="256" r="9" fill="#050505"/><path d="M256 137v20m0 198v20m119-119h-20m-198 0h-20" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TILLBOT CORE T Logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#202020"/>
+      <stop offset="1" stop-color="#030303"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#cfcfcf"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="120" fill="url(#bg)"/>
+  <rect x="17" y="17" width="478" height="478" rx="119" fill="none" stroke="#fff" stroke-opacity=".24" stroke-width="2"/>
+  <circle cx="256" cy="256" r="190" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2"/>
+  <circle cx="256" cy="256" r="158" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="2" stroke-dasharray="3 13"/>
+  <path d="M112 132h288v76H294v174h-76V208H112z" fill="url(#mark)"/>
+  <path d="M256 382v34m-17-17h34" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".8"/>
+  <circle cx="256" cy="256" r="8" fill="#080808"/>
 </svg>
