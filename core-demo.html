@@ -918,7 +918,7 @@ body.coreFullscreenDemo .coreOfflineBanner{margin:8px 14px 0}
  async function submit(raw){
   const value=String(raw||'').trim();if(!value||busy)return;
   add(value,'user');sent++;count.textContent=sent+(sent===1?' Nachricht':' Nachrichten');
-  const waiting=add('CORE denkt nach …','bot');status.textContent='CORE verarbeitet deine Nachricht …';setBusy(true);
+  const waiting=add('Moment, ich schaue mir das an …','bot');status.textContent='CORE prüft deine Anfrage …';setBusy(true);const thinkingStages=['Ich ordne die wichtigsten Punkte …','Ich prüfe den passenden Lösungsweg …','Ich bereite eine klare Antwort vor …'];let thinkingIndex=0;const thinkingTimer=setInterval(()=>{if(!busy)return;const textNode=waiting.querySelector('.message-text');if(textNode)textNode.textContent=thinkingStages[thinkingIndex++%thinkingStages.length];status.textContent=thinkingStages[(thinkingIndex-1)%thinkingStages.length]},1900);
   const controller=new AbortController();activeController=controller;
   try{
    const token=localStorage.getItem('tb-token');if(!token)throw new Error('Bitte melde dich zuerst auf derselben TILLBOT-Website mit deinem Konto an. Danach CORE neu laden.');const response=await fetch(API+'/api/core/chat',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message:value,history:history.slice(-8),answerMode:answerMode.value,mode:$('core-mode').value})});
@@ -939,6 +939,7 @@ body.coreFullscreenDemo .coreOfflineBanner{margin:8px 14px 0}
    status.textContent=cancelled?'Anfrage gestoppt':'Modellserver momentan nicht erreichbar';
   }finally{
    if(activeController===controller)activeController=null;
+   clearInterval(thinkingTimer);
    setBusy(false);send.disabled=!input.value.trim();input.focus();
   }
  }
