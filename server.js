@@ -957,9 +957,9 @@ app.post("/api/core/chat", optionalAuth, tillbotGuard, coreAccountLimit, rateLim
   const answerMode = ["short", "balanced", "detailed"].includes(req.body?.answerMode) ? req.body.answerMode : "balanced";
   const answerGuidance = { short: "Antworte sehr knapp und auf den Punkt, möglichst in wenigen Sätzen.", balanced: "Halte Antworten standardmäßig kompakt, erweitere sie bei komplexen Fragen.", detailed: "Antworte ausführlich und strukturiert mit Erklärungen, Beispielen und sinnvollen Zwischenschritten." }[answerMode];
   const mathIntent = req.body?.mode === "math" ||
-    /\\b(mathe|mathematik|berechne|berechnen|rechne|rechnung|gleichung|ungleichung|ableitung|integral|prozent|prozentrechnung|bruch|brüche|wurzel|potenz|potenzen|flächeninhalt|umfang|volumen|geometrie|winkel|dreieck|kreis|pythagoras|sinus|kosinus|tangens|funktion|parabel|vektor|vektoren|wahrscheinlichkeit|statistik|mittelwert|median|term|terme|klammer|klammern|lösungsweg|löse|umstellen|faktorisieren)\\b/i.test(message) ||
-    /\\d[\\d.,]*\\s*(?:[+*/^×÷-]|plus|minus|mal|geteilt durch|geteilt|durch|hoch)\\s*[\\d(]/i.test(message) ||
-    /\\b(wie viel ist|wieviel ist|was ergibt|was ist das ergebnis von|wie berechnet man|kannst du ausrechnen)\\b/i.test(message);
+    /\b(mathe|mathematik|berechne|berechnen|rechne|rechnung|gleichung|ungleichung|ableitung|integral|prozent|prozentrechnung|bruch|brüche|wurzel|potenz|potenzen|flächeninhalt|umfang|volumen|geometrie|winkel|dreieck|kreis|pythagoras|sinus|kosinus|tangens|funktion|parabel|vektor|vektoren|wahrscheinlichkeit|statistik|mittelwert|median|term|terme|klammer|klammern|lösungsweg|löse|umstellen|faktorisieren)\b/i.test(message) ||
+    /\d[\d.,]*\s*(?:[+*/^×÷-]|plus|minus|mal|geteilt durch|geteilt|durch|hoch)\s*[\d(]/i.test(message) ||
+    /\b(wie viel ist|wieviel ist|was ergibt|was ist das ergebnis von|wie berechnet man|kannst du ausrechnen)\b/i.test(message);
   const coreMode = ["general","math","learning","coding","writing","research","planning","creative","analysis","roblox"].includes(req.body?.mode)
     ? req.body.mode
     : (mathIntent ? "math" : "general");
