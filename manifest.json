@@ -3,8 +3,8 @@
   "short_name": "TILLBOT",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f5f7fb",
-  "theme_color": "#f5f7fb",
+  "background_color": "#050505",
+  "theme_color": "#050505",
   "description": "TILLBOT – Dein persönlicher, anpassbarer KI-Workspace.",
   "icons": [
     {

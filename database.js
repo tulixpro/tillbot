@@ -37,6 +37,18 @@ async function initDatabase() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;
     -- Accounts without an email address cannot be email-verified.
     UPDATE users SET email_verified=FALSE WHERE email IS NULL AND email_verified=TRUE;
+    CREATE TABLE IF NOT EXISTS premium_redemption_codes (
+      id BIGSERIAL PRIMARY KEY,
+      code_hash TEXT NOT NULL UNIQUE,
+      tier TEXT NOT NULL CHECK (tier IN ('premium','premium_plus','premium_pro')),
+      duration_days INTEGER NOT NULL CHECK (duration_days BETWEEN 1 AND 3650),
+      expires_at TIMESTAMPTZ,
+      redeemed_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+      redeemed_at TIMESTAMPTZ,
+      created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS premium_codes_unredeemed ON premium_redemption_codes(expires_at) WHERE redeemed_at IS NULL;
     CREATE TABLE IF NOT EXISTS email_action_tokens (
       id BIGSERIAL PRIMARY KEY,
       user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

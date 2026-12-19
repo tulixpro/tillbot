@@ -1,0 +1,68 @@
+/* TILLBOT mobile-first black CORE refresh.
+   Presentation only: existing auth, chat, history and API behavior stay intact. */
+:root {
+  color-scheme: dark;
+  --tb-black: #050505;
+  --tb-panel: #101010;
+  --tb-panel-2: #171717;
+  --tb-line: #292929;
+  --tb-white: #f5f5f5;
+  --tb-muted: #929292;
+  --tb-accent: #ffffff;
+}
+html, body { background: var(--tb-black) !important; color: var(--tb-white) !important; }
+@media (max-width: 820px) {
+  body { min-height: 100dvh; overflow-x: hidden; }
+  #app.layout:not(.hidden) { display:flex!important; min-height:var(--tb-visual-height,100dvh); height:var(--tb-visual-height,100dvh); background:var(--tb-black)!important; }
+  #app > main { width:100%; min-width:0; height:100%; min-height:0; display:flex; flex-direction:column; background:var(--tb-black)!important; }
+  #app > main > header { flex:0 0 auto; min-height:60px; padding:max(9px,env(safe-area-inset-top)) 14px 9px; background:rgba(5,5,5,.96)!important; border:0!important; border-bottom:1px solid var(--tb-line)!important; box-shadow:none!important; gap:10px; }
+  #menu, #moreMenuBtn, #modelPickerBtn, #performance-mode { min-height:40px; border:1px solid var(--tb-line)!important; border-radius:13px!important; background:#111!important; color:var(--tb-white)!important; }
+  .headTitle { min-width:0; margin-right:auto; }
+  .headTitle strong { color:#fff!important; font-size:14px; letter-spacing:.12em; }
+  .headTitle strong span { color:var(--tb-accent)!important; }
+  .headTitle small, #who, #performance-mode { display:none!important; }
+  #modelPickerBtn { max-width:132px; font-size:10px; }
+  #moreMenuBtn { width:40px; }
+  #chat.chat { flex:1 1 auto; min-height:0; overflow-y:auto; padding:18px 14px 12px!important; background:var(--tb-black)!important; scrollbar-width:thin; }
+  .welcome { width:100%; max-width:620px; margin:auto; padding:26px 8px 20px!important; background:transparent!important; border:0!important; box-shadow:none!important; text-align:left!important; }
+  .welcome .cloud { width:54px; height:54px; margin:0 0 22px!important; border:1px solid #353535!important; border-radius:18px!important; background:#111!important; box-shadow:none!important; }
+  .welcome .eyebrow { color:var(--tb-accent)!important; letter-spacing:.18em; }
+  .welcome h1, #homeTitle { margin:10px 0 8px!important; color:#fff!important; font-size:clamp(29px,8vw,42px)!important; line-height:1.08!important; letter-spacing:-.045em!important; }
+  .welcome .muted { color:var(--tb-muted)!important; font-size:14px; }
+  .suggestions { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px!important; margin-top:24px!important; }
+  .suggestions button { min-height:54px; justify-content:space-between; padding:12px 13px!important; border:1px solid var(--tb-line)!important; border-radius:15px!important; background:#101010!important; color:#e9e9e9!important; box-shadow:none!important; font-size:12px; }
+  .suggestions button:active { border-color:#777!important; background:#191919!important; }
+  .tillbot-guide, .discordPromoHome, .discordFloating, .versionBadge, .securityBadge { display:none!important; }
+  .composerArea { flex:0 0 auto; width:100%; padding:8px 12px max(12px,env(safe-area-inset-bottom))!important; background:linear-gradient(180deg,rgba(5,5,5,.92),#050505 26%)!important; border:0!important; box-shadow:none!important; }
+  .composer { display:flex; align-items:flex-end; gap:8px; padding:8px!important; border:1px solid #333!important; border-radius:23px!important; background:#121212!important; box-shadow:0 8px 32px rgba(0,0,0,.4)!important; }
+  .composer textarea, #prompt { min-height:42px!important; max-height:140px!important; padding:10px 8px!important; border:0!important; outline:0!important; resize:none!important; background:transparent!important; color:#fff!important; font-size:16px!important; box-shadow:none!important; }
+  .composer textarea::placeholder { color:#777!important; }
+  .composerTools { display:flex; align-items:center; gap:6px; }
+  .composerTools button { width:40px; min-width:40px; height:40px; min-height:40px; border:1px solid #353535!important; border-radius:50%!important; background:#202020!important; color:#fff!important; }
+  #send { background:var(--tb-accent)!important; color:#080808!important; border-color:var(--tb-accent)!important; font-size:20px; font-weight:800; }
+  .composer > small { display:none!important; }
+  .quotaStatus { color:#777!important; font-size:10px; }
+  #sidebar { background:#090909!important; border-right:1px solid var(--tb-line)!important; box-shadow:18px 0 50px rgba(0,0,0,.5)!important; }
+  #sidebar .brand { padding-top:max(14px,env(safe-area-inset-top)); }
+  #sidebar .logo, #sidebar .sideSectionLabel, #sidebar .label, #sidebar .drawerSectionLabel { color:#eee!important; }
+  #sidebar button { border-radius:12px!important; }
+  #sidebar .newChat, #sidebar .coreLaunchBtn { background:#171717!important; border:1px solid #353535!important; color:#fff!important; }
+  #sidebar .sidebottom { border-top:1px solid var(--tb-line)!important; }
+  #history .historyItem { border-radius:12px!important; }
+  #history .historyItem.active { background:#191919!important; }
+  #history .historyOpen { color:#ddd!important; }
+  #auth.auth:not(.hidden) { min-height:100dvh!important; height:auto!important; padding:max(24px,env(safe-area-inset-top)) 14px max(28px,env(safe-area-inset-bottom))!important; justify-content:center!important; background:#050505!important; }
+  #auth .authBackdrop { opacity:.12!important; }
+  #auth .authbox { width:100%!important; max-width:460px!important; padding:24px 19px!important; border:1px solid #292929!important; border-radius:24px!important; background:#101010!important; box-shadow:0 24px 80px rgba(0,0,0,.55)!important; }
+  #auth .authIntro h1 { color:#fff!important; font-size:29px!important; letter-spacing:-.04em; }
+  #auth .authIntro p, #auth .authCopyright, #auth .guestModeNote { color:#929292!important; }
+  #auth input { background:#080808!important; border-color:#333!important; color:#fff!important; }
+  #auth button { border-radius:13px!important; }
+  #auth .authSubmit { background:var(--tb-accent)!important; color:#080808!important; }
+  #auth .guestStartButton { background:#191919!important; border:1px solid #333!important; color:#fff!important; }
+  #auth .accountMigrationNotice, #auth .authSecurityNotice { background:#171717!important; border-color:#333!important; color:#bbb!important; }
+  #auth .discordPromoAuth { display:none!important; }
+  dialog { max-width:calc(100vw - 20px)!important; max-height:88dvh!important; border-radius:20px!important; }
+}
+@media (max-width:390px) { .suggestions { grid-template-columns:1fr!important; } #modelPickerBtn { max-width:112px; } }
+@media (prefers-reduced-motion:reduce) { #app *, #auth * { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
