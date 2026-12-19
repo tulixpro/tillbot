@@ -214,7 +214,7 @@ async function send(){
  const wait=document.createElement("div");wait.className="bubble bot thinkingBubble";
  wait.innerHTML='<span class="thinkingLabel"><span class="thinkingOrb"></span><strong>TILLBOT denkt nach</strong></span><span class="thinkingStatus">Nachricht wird vorbereitet …</span><span class="thinkingDots" aria-hidden="true"><i></i><i></i><i></i></span>';
  chatPane.append(wait);chatPane.scrollTop=chatPane.scrollHeight;
- let statusTimer=setInterval(()=>{const s=wait.querySelector(".thinkingStatus");if(!s)return;const stages=["Nachricht wird analysiert …","Kontext wird geprüft …","Antwort wird formuliert …","Antwort wird verfeinert …"];s.textContent=stages[(Number(wait.dataset.stage||0)+1)%stages.length];wait.dataset.stage=String(Number(wait.dataset.stage||0)+1)},1800);
+ let statusTimer=setInterval(()=>{const s=wait.querySelector(".thinkingStatus");if(!s)return;const stages=["Moment, ich schaue mir deine Nachricht genau an …","Ich ordne die wichtigsten Punkte …","Ich prüfe, welcher Lösungsweg am besten passt …","Ich formuliere die Lösung verständlich und Schritt für Schritt …"];s.textContent=stages[(Number(wait.dataset.stage||0)+1)%stages.length];wait.dataset.stage=String(Number(wait.dataset.stage||0)+1)},1800);
  let streamTimeout=null;
  try{
   if(!activeId){if(token){const created=await api("/api/chats",{method:"POST",body:JSON.stringify({title:text.slice(0,70)||"Neuer Chat"})});if(!created||!created.id)throw new Error("Der neue Chat konnte nicht angelegt werden.");activeId=created.id}else{activeId="guest-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)}localStorage.setItem("tb-active-chat-id",String(activeId))}
