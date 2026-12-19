@@ -194,7 +194,7 @@ function ensureJSZip(){
  return tillbotZipLoader;
 }
 function renderAssistant(root,text){
- const raw=String(text||""),match=raw.match(/\\[\\[CORE_MEMORY:(\\{[\\s\\S]*?\\})\\]\\]/);
+ const raw=String(text||""),match=raw.match(/\[\[CORE_MEMORY:(\{[\s\S]*?\})\]\]/);
  const visible=match?raw.replace(match[0],"").trim():raw;
  const chunks=visible.split(String.fromCharCode(96,96,96));
  chunks.forEach((chunk,i)=>{
