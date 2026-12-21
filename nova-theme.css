@@ -177,3 +177,57 @@ body{background-image:none!important}
 #app.layout .bubble.bot{background:#f5faf7!important;border-color:#e0ebe4!important;color:#244633!important}
 #app.layout .bubble.user{background:#e6f7ed!important;color:#174b30!important}
 #app.layout button.primary,#app.layout button#send,#app.layout .authSubmit{background:#079b68!important;color:#fff!important}
+
+
+/* NOVA 1.0 — bright, calm white-and-green product finish */
+:root{
+  color-scheme:light;
+  --nova-bg:#f5faf7;--nova-panel:#ffffff;--nova-panel-2:#f0f8f3;
+  --nova-line:rgba(20,105,66,.14);--nova-text:#14251c;--nova-muted:#61766a;
+  --nova-violet:#16834f;--nova-cyan:#b9f1d0;
+  --nova-accent:#16834f;--nova-accent-strong:#0d6840;
+  --nova-shadow:0 18px 55px rgba(20,75,48,.09);
+}
+html,body{background:#f5faf7!important;color:#14251c!important}
+body{
+ background:
+  radial-gradient(ellipse at 12% 0%,rgba(62,190,123,.13),transparent 38%),
+  radial-gradient(ellipse at 100% 90%,rgba(146,220,174,.16),transparent 35%),
+  #f5faf7!important;
+ background-attachment:fixed!important;
+}
+button{
+ transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease!important;
+}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{
+ outline:3px solid rgba(22,131,79,.32)!important;outline-offset:3px!important;
+}
+button:hover{transform:translateY(-1px)}
+.authV3{
+ background:transparent!important;
+}
+.authCard,.authbox,.authRebuilt{
+ background:rgba(255,255,255,.94)!important;color:#14251c!important;
+ border:1px solid rgba(20,105,66,.13)!important;
+ border-radius:28px!important;box-shadow:0 24px 80px rgba(20,75,48,.12)!important;
+ backdrop-filter:blur(18px);
+}
+.authIntro h1,.authbox h1{color:#14251c!important;letter-spacing:-.04em}
+.authIntro p,.authbox p,.authFieldHint{color:#61766a!important}
+.authPill{background:#e8f7ee!important;color:#126a40!important;border:1px solid #ccebd8!important}
+.authInputWrap{background:#f8fcf9!important;border:1px solid #dcebe1!important;border-radius:14px!important}
+.authInputWrap input{color:#14251c!important}
+.authProtection{background:#f0f8f3!important;border:1px solid #dcebe1!important;border-radius:16px!important}
+.authTabs{background:#edf5ef!important;border-radius:14px!important;padding:4px!important}
+.authTabs button{color:#52685b!important}
+.authTabs button.selected{background:#fff!important;color:#126a40!important;box-shadow:0 2px 10px rgba(20,75,48,.09)!important}
+.primary,.authSubmit,.primaryButton{
+ background:linear-gradient(135deg,#16834f,#0d6840)!important;color:#fff!important;
+ border:0!important;box-shadow:0 8px 20px rgba(22,131,79,.2)!important;
+}
+.systemNotice{background:#fff!important;color:#14251c!important;border-color:#dcebe1!important;box-shadow:var(--nova-shadow)!important}
+.maintenanceCard{background:#fff!important;color:#14251c!important;border:1px solid #dcebe1!important;box-shadow:var(--nova-shadow)!important}
+.maintenanceCard h1,.maintenanceCard p{color:#14251c!important}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
