@@ -3,8 +3,8 @@
   "short_name": "NOVA",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f5f7fb",
-  "theme_color": "#f5f7fb",
+  "background_color": "#071811",
+  "theme_color": "#071811",
   "description": "NOVA – Dein persönlicher, anpassbarer KI-Workspace.",
   "icons": [
     {
