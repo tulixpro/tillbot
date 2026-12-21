@@ -1,11 +1,11 @@
 {
-  "name": "NOVA – AI Workspace",
+  "name": "NOVA 1.0 – VEEXL Studio",
   "short_name": "NOVA",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
-  "description": "NOVA – Dein persönlicher, anpassbarer KI-Workspace.",
+  "description": "NOVA 1.0 – Das erste KI-Projekt von VEEXL Studio.",
   "icons": [
     {
       "src": "./icons/nova.svg",
