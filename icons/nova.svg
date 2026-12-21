@@ -1,5 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9b7cff"/><stop offset=".58" stop-color="#6c61ef"/><stop offset="1" stop-color="#48d6ce"/></linearGradient></defs>
-<rect width="128" height="128" rx="34" fill="#10182b"/><rect x="5" y="5" width="118" height="118" rx="30" fill="none" stroke="#a99aff" stroke-opacity=".22" stroke-width="2"/>
-<path d="M64 17 75 49 108 60 76 72 64 105 52 73 20 61 52 49Z" fill="url(#g)"/><circle cx="91" cy="31" r="6" fill="#56ddd3"/><circle cx="34" cy="94" r="4" fill="#a58aff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="NOVA">
+ <defs>
+  <linearGradient id="emerald" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4fff9"/><stop offset=".48" stop-color="#9dffd0"/><stop offset="1" stop-color="#12b978"/></linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7fff9" stop-opacity=".85"/><stop offset="1" stop-color="#35d995" stop-opacity=".18"/></linearGradient>
+  <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ </defs>
+ <rect x="4" y="4" width="120" height="120" rx="34" fill="#071811"/>
+ <rect x="5" y="5" width="118" height="118" rx="33" fill="none" stroke="url(#edge)" stroke-width="1.5"/>
+ <path d="M27 92V36h14l32 36V36h15v56H74L42 56v36Z" fill="url(#emerald)" filter="url(#glow)"/>
+ <path d="M94 26v14M87 33h14" stroke="#f4fff9" stroke-width="3" stroke-linecap="round"/>
+ <circle cx="27" cy="104" r="3" fill="#42e6a3"/><circle cx="101" cy="96" r="4" fill="#a8ffd2"/>
 </svg>
