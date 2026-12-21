@@ -347,3 +347,85 @@ button:hover{transform:translateY(-1px)}
   #app .suggestions button { min-height:30px!important;padding:5px 8px!important;font-size:10px!important; }
   #app .discordPromoHome,#app .discordFloating,#app .tillbot-guide { display:none!important; }
 }
+
+
+/* NOVA visual finish — consistent surfaces, calmer hierarchy and clearer focus. */
+:root {
+  --nova-ink:#183528;
+  --nova-muted:#718277;
+  --nova-green:#079768;
+  --nova-green-dark:#087b56;
+  --nova-line:#e1ece5;
+  --nova-soft:#f5faf7;
+}
+body { color:var(--nova-ink); }
+#auth.authV3 { background:radial-gradient(ellipse at 50% 0%,#edf8f1 0%,#f8fbf9 48%,#f4f8f6 100%)!important; }
+#auth .authbox {
+  border:1px solid rgba(185,211,195,.72)!important;
+  border-radius:24px!important;
+  box-shadow:0 24px 70px rgba(27,74,48,.09),0 2px 8px rgba(27,74,48,.04)!important;
+}
+#auth .authInputWrap { border-radius:13px!important;transition:border-color .18s ease,box-shadow .18s ease!important; }
+#auth .authInputWrap:focus-within { border-color:#70bd91!important;box-shadow:0 0 0 4px rgba(7,151,104,.10)!important; }
+#auth .authSubmit,#app .newChat,#app #send {
+  background:linear-gradient(135deg,#0aa574,#087f5a)!important;
+  box-shadow:0 7px 18px rgba(7,151,104,.16)!important;
+}
+#app.layout { background:#f7faf8!important; }
+#app #sidebar {
+  background:rgba(255,255,255,.97)!important;
+  border-right:1px solid var(--nova-line)!important;
+  box-shadow:8px 0 28px rgba(30,65,43,.035)!important;
+}
+#app .brand { border-bottom:1px solid var(--nova-line)!important; }
+#app .sideSectionLabel,#app .drawerSectionLabel,#app .label { color:#829188!important;letter-spacing:.13em!important; }
+#app main>header {
+  background:rgba(255,255,255,.88)!important;
+  border-bottom:1px solid rgba(225,236,229,.9)!important;
+  -webkit-backdrop-filter:blur(18px)!important;
+  backdrop-filter:blur(18px)!important;
+}
+#app .headTitle strong { color:var(--nova-ink)!important;letter-spacing:-.025em; }
+#app .modelPickerBtn,#app .moreMenuBtn,#app #menu {
+  border:1px solid var(--nova-line)!important;
+  background:#fff!important;
+  box-shadow:0 2px 8px rgba(29,69,44,.035)!important;
+}
+#app .welcome { max-width:760px; }
+#app .welcome h1 { color:var(--nova-ink)!important;letter-spacing:-.035em!important; }
+#app .welcome .muted { color:var(--nova-muted)!important; }
+#app .suggestions button {
+  border:1px solid var(--nova-line)!important;
+  background:rgba(255,255,255,.92)!important;
+  color:#315541!important;
+  box-shadow:0 2px 8px rgba(29,69,44,.025)!important;
+  transition:transform .16s ease,border-color .16s ease,background .16s ease!important;
+}
+#app .suggestions button:hover { border-color:#a9d6ba!important;background:#f1faf4!important;transform:translateY(-1px); }
+#app .composerArea { background:linear-gradient(180deg,rgba(247,250,248,0),#f7faf8 18%)!important; }
+#app .composer {
+  border:1px solid #dce9e0!important;
+  border-radius:19px!important;
+  background:#fff!important;
+  box-shadow:0 8px 28px rgba(31,75,47,.065)!important;
+}
+#app .composer textarea { color:var(--nova-ink)!important; }
+#app .composer:focus-within { border-color:#86c9a1!important;box-shadow:0 0 0 4px rgba(7,151,104,.08),0 8px 28px rgba(31,75,47,.06)!important; }
+#app .bubble.bot { border:1px solid #e6eee8; }
+#app button:focus-visible,#app a:focus-visible,#auth button:focus-visible {
+  outline:3px solid rgba(7,151,104,.34)!important;outline-offset:3px!important;
+}
+#app dialog,#settingsDialog,#adminDialog {
+  border:1px solid var(--nova-line)!important;
+  border-radius:20px!important;
+  box-shadow:0 24px 70px rgba(20,50,31,.18)!important;
+}
+@media(max-width:820px) {
+  #app .composerArea { background:#f7faf8!important; }
+  #app .composer { border-radius:17px!important; }
+  #app main>header { padding-left:max(10px,env(safe-area-inset-left))!important;padding-right:max(10px,env(safe-area-inset-right))!important; }
+  #app .welcome { padding-top:clamp(8px,3vh,24px); }
+}
+@media(prefers-reduced-motion:reduce) {
+  #app .suggestions button,#auth .authInputWrap { transition:none!important; }
+}
