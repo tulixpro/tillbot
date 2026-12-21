@@ -1,20 +1,20 @@
 {
-  "name": "TILLBOT – AI Workspace",
-  "short_name": "TILLBOT",
+  "name": "NOVA 1.0 – VEEXL Studio",
+  "short_name": "NOVA",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f5f7fb",
-  "theme_color": "#f5f7fb",
-  "description": "TILLBOT – Dein persönlicher, anpassbarer KI-Workspace.",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "description": "NOVA 1.0 – Das erste KI-Projekt von VEEXL Studio.",
   "icons": [
     {
-      "src": "./icons/tillbot.svg",
+      "src": "./icons/nova.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "./icons/tillbot.svg",
+      "src": "./icons/nova.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"
