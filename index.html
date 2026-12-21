@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="./icons/nova.svg?v=14">
 <link rel="manifest" href="manifest.json?v=7">
 <title>NOVA – Deine KI. Deine Kontrolle.</title>
-<link rel="stylesheet" href="tillbot-rebuild.css?v=24"><link rel="stylesheet" href="tillbot-accessibility.css?v=1"><link rel="stylesheet" href="tablet.css?v=6"><link rel="stylesheet" href="nova-theme.css?v=4">
+<link rel="stylesheet" href="tillbot-rebuild.css?v=24"><link rel="stylesheet" href="tillbot-accessibility.css?v=1"><link rel="stylesheet" href="tablet.css?v=6"><link rel="stylesheet" href="nova-theme.css?v=7">
 </head>
 <body>
 <div id="systemNotice" class="systemNotice hidden" role="status" aria-live="polite"><span class="noticeIcon" aria-hidden="true">✦</span><span id="systemNoticeText"></span><button id="dismissNotice" type="button" aria-label="Hinweis schließen" title="Hinweis schließen">×</button></div><div id="maintenanceScreen" class="maintenanceScreen hidden" role="status"><div class="maintenanceCard"><div class="maintenanceMark">✦</div><span class="eyebrow">NOVA 1.0 · SYSTEMUPDATE</span><h1>Wir sind gleich zurück.</h1><p id="maintenanceText">NOVA wird gerade gewartet. Bitte später erneut versuchen.</p><div class="maintenanceProgress"><span></span></div><small>Deine Chats bleiben gespeichert.</small></div></div><div id="auth" class="auth authV3">
@@ -114,7 +114,7 @@
  dialog.addEventListener("close",stopTimer);
 })();
 </script>
-<script>(()=>{const b=document.getElementById("christmasSnowToggle");if(!b)return;const key="tb-xmas-snow";let on=true;try{on=localStorage.getItem(key)!=="0"}catch(e){}const paint=()=>{document.body.classList.toggle("tb-snow-paused",!on);b.setAttribute("aria-pressed",String(on));b.textContent=on?"❄️ Schneefall: An":"❄️ Schneefall: Aus"};paint();b.addEventListener("click",()=>{on=!on;try{localStorage.setItem(key,on?"1":"0")}catch(e){}paint()})})();</script><script defer src="app.js?v=116"></script><script defer src="cookie-seasonal.js?v=1"></script><script>
+<script>(()=>{const b=document.getElementById("christmasSnowToggle");if(!b)return;const key="tb-xmas-snow";let on=true;try{on=localStorage.getItem(key)!=="0"}catch(e){}const paint=()=>{document.body.classList.toggle("tb-snow-paused",!on);b.setAttribute("aria-pressed",String(on));b.textContent=on?"❄️ Schneefall: An":"❄️ Schneefall: Aus"};paint();b.addEventListener("click",()=>{on=!on;try{localStorage.setItem(key,on?"1":"0")}catch(e){}paint()})})();</script><script defer src="app.js?v=118"></script><script defer src="cookie-seasonal.js?v=1"></script><script>
 (()=> {
  const btn=document.getElementById("moreMenuBtn");
  const panel=document.getElementById("moreMenuPanel");
@@ -228,26 +228,35 @@
 @media(max-width:600px){#auth:not(.hidden){padding-left:12px;padding-right:12px}#auth .authbox{width:100%;max-width:440px}}
 </style>
 <script>
-/* Mobile startup failsafe: recover even if a stale CSS layer hides the auth card. */
-window.setTimeout(()=>{
- const auth=document.getElementById("auth"),app=document.getElementById("app");
- if(!auth||!app)return;
- const card=auth.querySelector(".authbox");
- const authInvisible=!card||card.getClientRects().length===0||
-   getComputedStyle(auth).display==="none"||getComputedStyle(card).display==="none"||
-   getComputedStyle(auth).visibility==="hidden"||getComputedStyle(card).visibility==="hidden"||
-   Number(getComputedStyle(auth).opacity)<=0.01||Number(getComputedStyle(card).opacity)<=0.01;
- const appInvisible=app.classList.contains("hidden")||app.getClientRects().length===0;
- if(authInvisible&&appInvisible){
-  auth.classList.remove("hidden");app.classList.add("hidden");
-  auth.style.setProperty("display","flex","important");
-  auth.style.setProperty("visibility","visible","important");
-  auth.style.setProperty("opacity","1","important");
-  if(card){card.style.setProperty("display","block","important");card.style.setProperty("visibility","visible","important");card.style.setProperty("opacity","1","important")}
-  const msg=document.getElementById("authMsg");
-  if(msg)msg.textContent="NOVA hat den Startbildschirm wiederhergestellt. Bitte melde dich an oder nutze den Gastmodus.";
- }
-},2200);
+/* Mobile startup watchdog: recover a blank login view after rotation or delayed startup. */
+(()=>{
+ const recover=()=>{
+  const auth=document.getElementById("auth"),app=document.getElementById("app");
+  if(!auth||!app)return;
+  const card=auth.querySelector(".authbox");
+  const appHidden=app.classList.contains("hidden")||app.getClientRects().length===0;
+  if(!appHidden)return;
+  const style=getComputedStyle(auth),cardStyle=card?getComputedStyle(card):null;
+  const invisible=!card||card.getClientRects().length===0||style.display==="none"||
+   style.visibility==="hidden"||Number(style.opacity)<=0.01||
+   cardStyle.display==="none"||cardStyle.visibility==="hidden"||Number(cardStyle.opacity)<=0.01;
+  if(invisible){
+   auth.classList.remove("hidden");app.classList.add("hidden");
+   for(const [el,display] of [[auth,"flex"],[card,"block"]]){
+    if(!el)continue;
+    el.style.setProperty("display",display,"important");
+    el.style.setProperty("visibility","visible","important");
+    el.style.setProperty("opacity","1","important");
+   }
+   const msg=document.getElementById("authMsg");
+   if(msg)msg.textContent="Der Startbildschirm wurde wiederhergestellt. Bitte melde dich an oder nutze den Gastmodus.";
+  }
+ };
+ let attempts=0;
+ const timer=setInterval(()=>{recover();if(++attempts>=15)clearInterval(timer)},1000);
+ window.addEventListener("pageshow",recover);
+ window.addEventListener("orientationchange",()=>setTimeout(recover,350));
+})();
 </script>
 <style id="mobile-blank-screen-recovery">
 @media(max-width:820px){
@@ -256,6 +265,18 @@ window.setTimeout(()=>{
  #auth.auth:not(.hidden) .authBrand,#auth.auth:not(.hidden) .authIntro,
  #auth.auth:not(.hidden) .authTabs,#auth.auth:not(.hidden) .authFields,
  #auth.auth:not(.hidden) .authSubmit,#auth.auth:not(.hidden) .guestStartButton{visibility:visible!important;opacity:1!important}
+}
+/* Hard fallback for the blank mobile login surface. */
+@media(max-width:820px){
+ #auth.authV3:not(.hidden){display:flex!important;position:relative!important;visibility:visible!important;opacity:1!important;min-height:100svh!important;height:auto!important;align-items:flex-start!important;justify-content:center!important;overflow-x:hidden!important;overflow-y:auto!important;padding:24px 12px max(28px,env(safe-area-inset-bottom))!important;background:#fff!important;color:#183528!important}
+ #auth.authV3:not(.hidden)>.authBackdrop{display:none!important}
+ #auth.authV3:not(.hidden)>.authRebuilt{display:block!important;position:relative!important;visibility:visible!important;opacity:1!important;transform:none!important;width:min(100%,500px)!important;height:auto!important;min-height:0!important;margin:12px auto!important;padding:22px 18px!important;overflow:visible!important;background:#fff!important;color:#183528!important;border:1px solid #dcebe2!important;box-shadow:0 12px 40px rgba(20,80,48,.1)!important}
+ #auth.authV3:not(.hidden) .authBrand,#auth.authV3:not(.hidden) .authIntro,#auth.authV3:not(.hidden) .authTabs,#auth.authV3:not(.hidden) .authFields,#auth.authV3:not(.hidden) .authSubmit,#auth.authV3:not(.hidden) .guestStartButton{display:flex!important;visibility:visible!important;opacity:1!important}
+ #auth.authV3:not(.hidden) .authIntro,#auth.authV3:not(.hidden) .authFields{display:block!important}
+ #auth.authV3:not(.hidden) .authBrand .logo,#auth.authV3:not(.hidden) h1,#auth.authV3:not(.hidden) label{color:#183528!important}
+ #auth.authV3:not(.hidden) p,#auth.authV3:not(.hidden) .eyebrow,#auth.authV3:not(.hidden) .authFieldHint{color:#62796c!important}
+ #auth.authV3:not(.hidden) .authInputWrap{display:flex!important;visibility:visible!important;opacity:1!important;background:#fff!important;border-color:#d6e5dc!important}
+ #auth.authV3:not(.hidden) .authInputWrap input{display:block!important;visibility:visible!important;opacity:1!important;color:#183528!important}
 }
 </style>
 </body></html>
