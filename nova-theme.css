@@ -108,3 +108,72 @@ body{background-image:radial-gradient(ellipse at 18% 0%,rgba(15,130,83,.18),tran
   #auth .authbox{animation:none!important}
   #auth .authSubmit,#app.layout button{transition:none!important}
 }
+
+/* NOVA light edition: white surfaces, emerald actions, dark readable text. */
+:root{
+ --nova-bg:#ffffff;--nova-panel:#ffffff;--nova-panel-2:#f5fbf7;
+ --nova-line:#dcebe2;--nova-text:#183528;--nova-muted:#62796c;
+ --nova-violet:#079b68;--nova-cyan:#20c987;
+ color-scheme:light;
+}
+html,body,#app.layout{background:#fff!important;color:#183528!important}
+body{background-image:none!important}
+.authV3{
+ background:#fff!important;color:#183528!important;
+ background-image:none!important;
+}
+.authV3 .authBackdrop{display:none!important}
+#auth .authbox{
+ background:#fff!important;color:#183528!important;
+ border:1px solid #e1eee6!important;border-radius:24px!important;
+ box-shadow:0 18px 55px rgba(20,80,48,.09)!important;
+}
+#auth .authBrand .logo,#auth .authIntro h1{color:#173b2a!important}
+#auth .authBrand .eyebrow,#auth .authIntro p,#auth .authFieldHint,
+#auth .authCopyright,#auth .guestModeNote{color:#64796c!important}
+#auth .authIcon{background:#e8f8ef!important;border:1px solid #bcebd0!important;box-shadow:none!important}
+#auth .authPill{background:#effaf3!important;border-color:#ccebd8!important;color:#187449!important}
+#auth .authTabs{background:#f2f7f4!important;border-color:#e0ebe4!important}
+#auth .authTabs button{color:#496354!important}
+#auth .authTabs button.selected{background:#078a5b!important;color:#fff!important;box-shadow:none!important}
+#auth .authFields>label,#auth .authFieldHeading label,#auth .confirmPasswordRow label{color:#254b37!important}
+#auth .authInputWrap{background:#fff!important;border-color:#d6e5dc!important;color:#648071!important}
+#auth .authInputWrap:focus-within{border-color:#12a66d!important;box-shadow:0 0 0 3px rgba(18,166,109,.12)!important}
+#auth .authInputWrap input{color:#173b2a!important}
+#auth .authInputWrap input::placeholder{color:#91a398!important}
+#auth .passwordToggle,#auth .secondaryButton,#auth #forgotPassword{background:#f3faf6!important;border-color:#d7e9de!important;color:#24724c!important}
+#auth .authProtection{background:#f1faf5!important;border-color:#d6eee0!important}
+#auth .authProtection strong{color:#205b3b!important}
+#auth .authProtection small{color:#60796b!important}
+#auth .authSubmit,#app.layout .primary,#app.layout #sidebar .newChat{
+ background:#079b68!important;background-image:none!important;color:#fff!important;
+ border:1px solid #07895d!important;box-shadow:0 7px 18px rgba(7,155,104,.16)!important;
+}
+#auth .guestStartButton{background:#effaf3!important;border:1px solid #c6ead4!important;color:#187449!important}
+#auth .authSecurityNotice{background:#fffaf0!important;border-color:#f1dfb8!important;color:#72531e!important}
+#auth .authSecurityNotice p{color:#756443!important}
+#auth .discordPromo{background:#f5faf7!important;border-color:#dcebe2!important}
+#auth .discordPromo h2{color:#214b34!important}
+#auth .discordPromo p,#auth .discordPromoSteps span{color:#61776a!important}
+#auth .authCopyright a{color:#078a5b!important}
+#app.layout #sidebar{background:#fff!important;border-right:1px solid #e3eee7!important;color:#234332!important}
+#app.layout #sidebar .logo,#app.layout .headTitle strong{color:#173b2a!important}
+#app.layout #sidebar button{color:#315744!important}
+#app.layout #sidebar button:hover{background:#effaf3!important;border-color:#ccebd8!important}
+#app.layout>main{background:#fff!important}
+#app.layout>main>header{background:#fff!important;border-bottom:1px solid #e3eee7!important;color:#173b2a!important}
+#app.layout>main>header .headTitle small{color:#6c8375!important}
+#app.layout .chat{background:#fff!important;color:#244633!important}
+#app.layout .welcome h1{color:#173b2a!important}
+#app.layout .welcome .muted,#app.layout .muted{color:#6b8174!important}
+#app.layout .suggestions button{background:#f5faf7!important;border:1px solid #dcebe2!important;color:#28513a!important}
+#app.layout .suggestions button:hover{background:#eaf8ef!important;border-color:#a9dfbf!important}
+#app.layout .composerArea{background:linear-gradient(180deg,rgba(255,255,255,0),#fff 24%)!important}
+#app.layout .composer{background:#fff!important;border-color:#dcebe2!important;box-shadow:0 8px 26px rgba(22,76,45,.08)!important}
+#app.layout .composer #prompt{color:#183528!important}
+#app.layout .composer #prompt::placeholder{color:#8a9b91!important}
+#app.layout .composerTools button{background:#f2f8f4!important;border-color:#dcebe2!important;color:#315744!important}
+#app.layout .composerTools #send{background:#079b68!important;color:#fff!important}
+#app.layout .bubble.bot{background:#f5faf7!important;border-color:#e0ebe4!important;color:#244633!important}
+#app.layout .bubble.user{background:#e6f7ed!important;color:#174b30!important}
+#app.layout button.primary,#app.layout button#send,#app.layout .authSubmit{background:#079b68!important;color:#fff!important}
